@@ -11,7 +11,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { PaidProjectGuard, ProjectFinancialSummary } from "@/components/shared/financial-summary";
 import { allDeveloperProjects, matchReasons, ahmadAli } from "@/lib/mock-data";
 import { getAssignmentForDeveloper, assignmentDisplayStatus } from "@/lib/assignments";
+import { isAssignmentId, ProjectAssignment } from "@/components/developer/project-assignment";
 export default function ProjectInvitationPage({ params, }) {
+    return isAssignmentId(params.id) ? <ProjectAssignment key={params.id} id={params.id}/> : <DemoInvitation params={params}/>;
+}
+function DemoInvitation({ params }) {
     const { id } = params;
     const router = useRouter();
     const [acceptOpen, setAcceptOpen] = useState(false);

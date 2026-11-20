@@ -6,7 +6,12 @@ import { Avatar } from "@/components/ui/avatar";
 import { companyProjects, projectSubmissions } from "@/lib/mock-data";
 import { getSubmittedAssignments } from "@/lib/assignments";
 import { Button } from "@/components/ui/button";
+import { isLiveProject } from "@/components/company/live-project";
+import { LiveProjectCompare } from "@/components/company/live-evaluation";
 export default function ProjectComparePage({ params }) {
+    return isLiveProject(params.id) ? <LiveProjectCompare key={params.id} id={params.id}/> : <DemoCompare params={params}/>;
+}
+function DemoCompare({ params }) {
     const { id } = params;
     const project = companyProjects.find((p) => p.id === id);
     if (!project)

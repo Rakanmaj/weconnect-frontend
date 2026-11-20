@@ -11,7 +11,11 @@ import { ProjectFinancialSummary, PaidProjectGuard } from "@/components/shared/f
 import { getAcceptedAssignments } from "@/lib/assignments";
 import { useAuth } from '@/lib/auth';
 import { canUseCompanyPath } from '@/lib/company-access';
+import { isLiveProject, LiveProjectOverview } from '@/components/company/live-project';
 export default function ProjectDetailPage({ params }) {
+    return isLiveProject(params.id) ? <LiveProjectOverview id={params.id}/> : <DemoProjectDetail params={params}/>;
+}
+function DemoProjectDetail({ params }) {
     const { user } = useAuth();
     const { id } = params;
     const project = companyProjects.find((p) => p.id === id);
