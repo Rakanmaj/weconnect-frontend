@@ -15,7 +15,12 @@ import { usePlatformSettings } from "@/lib/platform-settings";
 import { assignmentDisplayStatus } from "@/lib/assignments";
 import { useAuth } from '@/lib/auth';
 import { canUseCompanyPath } from '@/lib/company-access';
+import { isLiveProject } from "@/components/company/live-project";
+import { LiveProjectEvaluation } from "@/components/company/live-evaluation";
 export default function ProjectEvaluationPage({ params }) {
+    return isLiveProject(params.id) ? <LiveProjectEvaluation key={params.id} id={params.id}/> : <DemoEvaluation params={params}/>;
+}
+function DemoEvaluation({ params }) {
     const { user } = useAuth();
     const { id } = params;
     const project = companyProjects.find((p) => p.id === id);
