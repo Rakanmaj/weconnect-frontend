@@ -31,14 +31,17 @@ export function ProfileSuggestionsPanel({ onApplied }) {
   const [busyId, setBusyId] = useState("");
   const [error, setError] = useState("");
   const [generating, setGenerating] = useState(false);
+  const [message, setMessage] = useState("");
 
   const pending = (resource.data?.items || []).filter(row => row.status === "pending");
 
   async function generate() {
     setGenerating(true);
     setError("");
+    setMessage("");
     try {
-      await api("/profile/suggestions/generate", { method: "POST", body: {} });
+      const result = await api("/profile/suggestions/generate", { method: "POST", body: {} });
+      setMessage(result.message || "");
       await resource.reload();
     } catch (err) {
       setError(err.message);
@@ -73,7 +76,7 @@ export function ProfileSuggestionsPanel({ onApplied }) {
               Evidence-backed suggestions
             </h2>
             <p className="mt-1 text-body-sm text-muted">
-              Updates are derived from verified growth and matching evidence — accept to apply to your profile.
+              Compare suggestions with your current profile. Applying a change returns an approved profile to review.
             </p>
           </div>
           <Button variant="secondary" size="sm" loading={generating} onClick={generate}>
@@ -81,6 +84,7 @@ export function ProfileSuggestionsPanel({ onApplied }) {
           </Button>
         </div>
         <AuthError message={error} />
+        {message && <p role="status" className="text-body-sm text-muted">{message}</p>}
         {!pending.length ? (
           <p className="text-body-sm text-muted">No pending suggestions. Run generate after you complete challenges or assessments.</p>
         ) : (
@@ -89,11 +93,12 @@ export function ProfileSuggestionsPanel({ onApplied }) {
               <li key={row.id} className="rounded-xl border border-border bg-surface p-4">
                 <div className="mb-2 flex flex-wrap items-center gap-2">
                   <Badge>{fieldLabels[row.field] || row.field}</Badge>
-                  <span className="text-caption text-muted">{row.evidence_keys?.length || 0} evidence keys</span>
+                  <span className="text-caption text-muted">{row.source === "ai" ? "AI wording" : "Verified evidence"}</span>
                 </div>
-                <p className="text-body-sm text-muted line-clamp-4 whitespace-pre-wrap break-words">
-                  {formatPreview(row.field, row.suggested_value)}
-                </p>
+                <dl className="space-y-2 text-body-sm text-muted whitespace-pre-wrap break-words">
+                  <div><dt className="font-medium">Current</dt><dd>{formatPreview(row.field, row.original_value) || "Empty"}</dd></div>
+                  <div><dt className="font-medium">Suggested</dt><dd>{formatPreview(row.field, row.suggested_value)}</dd></div>
+                </dl>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Button size="sm" loading={busyId === row.id} onClick={() => decide(row.id, true)}>
                     Accept
