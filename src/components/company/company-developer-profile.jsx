@@ -1,5 +1,5 @@
 import { notFound } from "@/router";
-import { ExternalLink, GraduationCap, MapPin, Clock } from "lucide-react";
+import { Download, ExternalLink, GraduationCap, MapPin, Clock } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { DataCard } from "@/components/ui/data-card";
@@ -22,12 +22,12 @@ export function CompanyDeveloperProfile({ developerId, matchContext, headerExtra
   }
   if (!resource.data) return <LoadingProfile />;
 
-  const { developer, skills, growth, documents } = resource.data;
+  const { developer, skills, growth, files, cv } = resource.data;
   const demonstratedSet = new Set((skills.demonstrated || []).map(s => s.toLowerCase()));
 
   const profileSkills = (skills.platform?.length ? skills.platform : (skills.claimed || []).map(name => ({
     name,
-    level: "Profile",
+    level: demonstratedSet.has(String(name).toLowerCase()) ? "Level 2" : "Profile",
     verified: demonstratedSet.has(String(name).toLowerCase()),
   })));
 
@@ -46,11 +46,19 @@ export function CompanyDeveloperProfile({ developerId, matchContext, headerExtra
               <p className="mt-1 text-body-sm text-slate-600">
                 {developer.careerPath || developer.preferredPosition || "Developer"}
               </p>
-              <ProfileMeta developer={developer} />
+              <motionMeta developer={developer} />
             </div>
           </div>
           <div className="flex flex-col gap-2 shrink-0 w-full sm:w-auto">
             {headerExtra}
+            {cv?.available && cv.fileId && (
+              <Button size="sm" variant="secondary" className="min-h-10 w-full sm:w-auto" asChild>
+                <a href={`/api/company/talent/${developerId}/cv`} download>
+                  <Download className="h-4 w-4 mr-2" />
+                  Download CV
+                </a>
+              </Button>
+            )}
           </div>
         </div>
         {developer.bio && <p className="mt-4 text-body-sm text-slate-700 leading-relaxed">{developer.bio}</p>}
@@ -102,21 +110,33 @@ export function CompanyDeveloperProfile({ developerId, matchContext, headerExtra
               </Button>
             )}
           </div>
-          {documents?.cvAvailable && <p className="mt-3 text-body-sm text-slate-600">CV on file</p>}
-          {documents?.certificates > 0 && (
-            <p className="mt-2 text-body-sm text-slate-600">{documents.certificates} certificate(s) on file</p>
+          {files?.length > 0 && (
+            <ul className="mt-4 space-y-2 text-body-sm text-slate-700">
+              {files.map(file => (
+                <li key={file.id} className="flex items-center justify-between gap-2 rounded-md border border-slate-200 px-3 py-2">
+                  <span className="truncate capitalize">{file.kind}: {file.name}</span>
+                  {file.kind === "cv" ? (
+                    <a href={`/api/company/talent/${developerId}/cv`} className="text-primary text-sm font-medium shrink-0" download>
+                      Open
+                    </a>
+                  ) : (
+                    <span className="text-caption text-slate-400 shrink-0">On platform</span>
+                  )}
+                </li>
+              ))}
+            </ul>
           )}
         </DataCard>
       </div>
 
       {(developer.education?.length > 0 || growth?.assessments?.length > 0) && (
-        <ProfileEducation developer={developer} growth={growth} />
+        <motionEducation developer={developer} growth={growth} />
       )}
     </div>
   );
 }
 
-function ProfileMeta({ developer }) {
+function motionMeta({ developer }) {
   return (
     <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-body-sm text-slate-500">
       {developer.location && (
@@ -135,7 +155,7 @@ function ProfileMeta({ developer }) {
   );
 }
 
-function ProfileEducation({ developer, growth }) {
+function motionEducation({ developer, growth }) {
   return (
     <DataCard>
       <h2 className="mb-3 text-sm font-semibold tracking-tight text-slate-900">Education & assessments</h2>

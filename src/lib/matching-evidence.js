@@ -141,7 +141,7 @@ export function evidenceKeyLabel(key) {
   return key;
 }
 
-export function topRankedMatches(matches, limit = 3) {
+export function topRankedMatches(matches, limit = 4) {
   return [...(matches || [])]
     .filter(match => match.rank)
     .sort((a, b) => a.rank - b.rank)

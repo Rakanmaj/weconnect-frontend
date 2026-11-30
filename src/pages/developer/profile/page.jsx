@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { AuthError, useAuth } from '@/lib/auth';
 import { verificationLabel } from '@/lib/api';
 import { EmailNotice, FileUpload, LoadingProfile, Notice, useEditableProfile } from '@/components/account/profile-tools';
+import { ProfileSuggestionsPanel } from '@/components/developer/profile-suggestions';
 export default function ProfilePage() {
   const { user } = useAuth(); const editor = useEditableProfile();
   if (!editor.data || !editor.draft) return <LoadingProfile error={editor.error} />;
@@ -29,5 +30,6 @@ export default function ProfilePage() {
     </form>
     <Card><FileUpload kind="avatar" title="Profile photo" files={editor.data.files} onChange={editor.reload} /></Card>
     <Card><FileUpload kind="cv" title="Upload your CV" files={editor.data.files} onChange={editor.reload} /></Card>
+    <ProfileSuggestionsPanel onApplied={editor.reload} />
   </div>;
 }

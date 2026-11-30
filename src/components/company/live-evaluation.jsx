@@ -13,6 +13,7 @@ import { StatusBadge } from "@/components/ui/status-badges";
 import { api, useResource } from "@/lib/api";
 import { AuthError } from "@/lib/auth";
 import { formatDate } from "@/lib/utils";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 
 const outcomeLabel = value => value === "completed" ? "Completed" : "Not completed";
 const percent = value => value == null ? "—" : value + "%";
@@ -138,11 +139,17 @@ export function LiveProjectSubmissions({ id }) {
                       const row = rows.find((entry) => entry.milestone_id === phase.id);
                       if (!row) return null;
                       const version = latestVersion(row);
+                      const history = (data.versions || [])
+                        .filter(entry => entry.submission_id === row.id)
+                        .sort((a, b) => b.version - a.version);
                       return (
                         <div key={phase.id} className="space-y-2 border-t border-border pt-3">
                           <p className="text-label">{phase.title}</p>
                           <p className="text-body-sm text-muted whitespace-pre-wrap break-words">{version.summary || row.summary}</p>
                           <SubmissionLinks row={version} submission={row} projectId={id} files={data.files || []}/>
+                          {history.length > 1 && (
+                            <SubmissionVersionHistory versions={history} files={data.files || []} projectId={id} />
+                          )}
                         </div>
                       );
                     })}
@@ -165,6 +172,26 @@ export function LiveProjectSubmissions({ id }) {
   );
 }
 
+function SubmissionVersionHistory({ versions, files, projectId }) {
+  return (
+    <Accordion type="single" collapsible className="mt-2 rounded-lg border border-border px-3">
+      <AccordionItem value="history">
+        <AccordionTrigger className="text-caption py-2">Version history ({versions.length})</AccordionTrigger>
+        <AccordionContent className="space-y-3 pb-3">
+          {versions.map(entry => (
+            <div key={entry.id} className="rounded-md bg-surface p-3 text-body-sm">
+              <p className="text-label">Version {entry.version}</p>
+              {entry.submitted_at && <p className="text-caption">{formatDate(entry.submitted_at)}</p>}
+              <p className="mt-1 whitespace-pre-wrap break-words text-muted">{entry.summary || "—"}</p>
+              <SubmissionLinks row={entry} submission={entry} projectId={projectId} files={files} />
+            </div>
+          ))}
+        </AccordionContent>
+      </AccordionItem>
+    </Accordion>
+  );
+}
+
 function SubmissionLinks({ row, submission, projectId, files }) {
   const versionId = row.id || submission.version_id;
   const demoUrl = row.demo_url || submission.demo_url;
@@ -182,11 +209,15 @@ function SubmissionLinks({ row, submission, projectId, files }) {
           <Button variant="secondary" size="sm"><ExternalLink className="h-4 w-4"/> Repository</Button>
         </a>
       )}
-      {linked.map((file) => (
-        <a key={file.id} href={`/api/company/projects/${projectId}/evidence/${file.id}`} target="_blank" rel="noreferrer">
-          <Button variant="secondary" size="sm"><ExternalLink className="h-4 w-4"/> {file.original_name}</Button>
-        </a>
-      ))}
+      {linked.map((file) => {
+        const preview = file.mime_type?.startsWith("image/") || file.mime_type === "application/pdf";
+        const href = `/api/company/projects/${projectId}/evidence/${file.id}${preview ? "?view=inline" : ""}`;
+        return (
+          <a key={file.id} href={href} target="_blank" rel="noreferrer">
+            <Button variant="secondary" size="sm"><ExternalLink className="h-4 w-4"/> {file.original_name}</Button>
+          </a>
+        );
+      })}
     </div>
   );
 }
