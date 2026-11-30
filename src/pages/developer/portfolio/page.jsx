@@ -24,7 +24,8 @@ export default function PortfolioPage() {
   const links = draft || {};
   const metrics = performance.data?.metrics;
   const badge = performance.data?.badge;
-  const verifiedSkills = (skills.data?.items || []).filter(s => s.level && s.level !== "Not started");
+  const verifiedSkills = (skills.data?.items || []).filter(skill => skill.completed > 0);
+  const featuredProjects = (performance.data?.evaluations || []).filter(entry => entry.outcome === "completed").slice(0, 5);
 
   if (!profile.data && profile.error) return <LoadingProfile error={profile.error} />;
 
@@ -78,9 +79,9 @@ export default function PortfolioPage() {
 
           <Card>
             <h2 className="text-h3 text-foreground mb-4">Featured Projects</h2>
-            {performance.data?.evaluations?.length ? (
+            {featuredProjects.length ? (
               <ul className="space-y-3 text-body-sm">
-                {performance.data.evaluations.slice(0, 5).map(entry => (
+                {featuredProjects.map(entry => (
                   <li key={entry.match_id} className="rounded-lg border border-border p-3">
                     <p className="font-medium text-foreground">{entry.title}</p>
                     <p className="text-caption capitalize">
@@ -98,6 +99,7 @@ export default function PortfolioPage() {
         <div className="space-y-6">
           <Card>
             <h2 className="text-h4 text-foreground mb-4">Performance</h2>
+            {metrics?.overallLevel && <p className="mb-3 text-body-sm text-muted">Overall Level {metrics.overallLevel}</p>}
             {!performance.data ? (
               <LoadingProfile error={performance.error} />
             ) : (

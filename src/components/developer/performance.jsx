@@ -10,9 +10,33 @@ const percent = value => value == null ? "—" : value + "%";
 const date = value => new Date(value).toLocaleDateString();
 const styles = "rounded-xl border border-border bg-surface p-4";
 
+const badgeRequirements = {
+  accountVerified: "Verified account",
+  assessmentPassed: "Passed placement assessment for the selected path",
+  internalProjects: "Five completed internal projects",
+  reliability: "At least 90% reliability",
+  projectPerformance: "At least 80% average project performance",
+  pathSkills: "Earned evidence for the skills on the selected path",
+  companyEvaluations: "Two company evaluations",
+  goodStanding: "Active account in good standing",
+};
+
+function BadgeRequirements({ eligibility }) {
+  if (!eligibility) return null;
+  return <div>
+    <h3 className="font-semibold">WeConnect Verified requirements</h3>
+    <ul className="mt-2 space-y-1 text-body-sm">
+      {Object.entries(badgeRequirements).map(([key, label]) => (
+        <li key={key}>{eligibility.checks[key] ? "Met" : "Pending"} · {label}</li>
+      ))}
+    </ul>
+  </div>;
+}
+
 function PerformanceMetrics({ data }) {
   const { metrics, badge } = data;
   const tiles = [
+    ["Overall level", metrics.overallLevel ? `Level ${metrics.overallLevel}` : "Not assessed"],
     ["Placement level", metrics.placementLevel ? `Level ${metrics.placementLevel}` : "Not assessed"],
     ["Completion rate", percent(metrics.completionRate)],
     ["Reliability", percent(metrics.reliability)],
@@ -36,6 +60,7 @@ export function DeveloperPerformancePanel() {
     <h2 className="text-h3">Reviewed project performance</h2>
     {!data ? <LoadingProfile error={error}/> : <>
       <PerformanceMetrics data={data}/>
+      <BadgeRequirements eligibility={data.badgeEligibility}/>
       {data.evaluations.length > 0 && <ul className="space-y-3">{data.evaluations.map(entry => <li className={styles} key={entry.match_id}>
         <p className="font-semibold">{entry.title}</p>
         <p className="text-sm capitalize">{entry.outcome.replaceAll("-", " ")} · {entry.score}% · {date(entry.published_at)}</p>
@@ -59,7 +84,7 @@ export function AdminPerformancePanel({ id }) {
   const [error, setError] = useState("");
   const data = resource.data;
   const options = data?.evaluations.filter(entry => entry.outcome === "completed") || [];
-  const canAward = data?.developer.verification_status === "verified" && options.length > 0;
+  const canAward = data?.badgeEligibility?.eligible && options.length > 0;
 
   async function changeBadge(event) {
     event.preventDefault();
@@ -82,7 +107,7 @@ export function AdminPerformancePanel({ id }) {
     {!data ? <LoadingProfile error={resource.error}/> : <>
       <PerformanceMetrics data={data}/>
       <AuthError message={error}/>
-      {!data.badge && !canAward && <p className="text-sm text-muted">Badge review requires an approved account and a completed company evaluation.</p>}
+      <BadgeRequirements eligibility={data.badgeEligibility}/>
       {(data.badge || canAward) && <form onSubmit={changeBadge} className="max-w-xl space-y-3">
         {!data.badge && <label className="block text-sm">Completed company evaluation
           <select aria-label="Completed company evaluation" required className="mt-1 block w-full rounded-lg border border-border bg-white p-2" value={evidence} onChange={event => setEvidence(event.target.value)}>
