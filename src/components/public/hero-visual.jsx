@@ -1,42 +1,137 @@
-import { motion } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
+import { useReducedMotion } from "framer-motion";
 import { BadgeCheck, CheckCircle2, Sparkles } from "lucide-react";
-const cards = [
-    {
-        label: "Developer Verified",
-        icon: BadgeCheck,
-        className: "left-0 top-[12%] sm:left-2",
-        delay: 0.35,
-    },
-    {
-        label: "Project Match",
-        icon: Sparkles,
-        className: "right-0 top-[8%] sm:right-2",
-        delay: 0.5,
-    },
-    {
-        label: "Project Completed",
-        icon: CheckCircle2,
-        className: "bottom-[10%] left-1/2 -translate-x-1/2 sm:left-auto sm:translate-x-0 sm:right-6 sm:bottom-[14%]",
-        delay: 0.65,
-    },
+
+const statuses = [
+  {
+    id: "verified",
+    label: "Developer Verified",
+    icon: BadgeCheck,
+    connector: "M107 81h44q15 0 25 12l26 37",
+    anchor: [202, 130],
+  },
+  {
+    id: "match",
+    label: "Project Match",
+    icon: Sparkles,
+    connector: "M489 41h-30q-15 0-27 13l-32 50",
+    anchor: [400, 104],
+  },
+  {
+    id: "completed",
+    label: "Project Completed",
+    icon: CheckCircle2,
+    connector: "M472 343h-40q-13 0-20-13l-28-49",
+    anchor: [384, 281],
+  },
 ];
+
+const stars = [
+  [47, 155, 2.2], [88, 126, 1.1], [98, 256, 1.3], [157, 37, 1.3],
+  [171, 289, 2.2], [204, 64, 1.2], [242, 35, 1.6], [260, 318, 1.4],
+  [316, 65, 2.4], [355, 332, 1.5], [409, 58, 1.5], [439, 287, 1.1],
+  [484, 141, 1.4], [534, 113, 2.5], [551, 267, 1.5], [533, 294, 1.1],
+];
+
+const mainOrbit = "M59 181a241 72 0 1 1 482 0a241 72 0 1 1-482 0";
+const secondOrbit = "M84 185a216 56 0 1 1 432 0a216 56 0 1 1-432 0";
+
+function OrbitLines({ animated }) {
+  return (
+    <svg className="hero-orbit-lines" viewBox="0 0 600 420" aria-hidden="true">
+      <defs>
+        <linearGradient id="hero-orbit-gradient" x1="0" y1="0" x2="1" y2="0.7">
+          <stop stopColor="#2866d4" stopOpacity="0.53" />
+          <stop offset="0.52" stopColor="#699ae4" stopOpacity="0.24" />
+          <stop offset="1" stopColor="#06a89f" stopOpacity="0.68" />
+        </linearGradient>
+        <radialGradient id="hero-orbit-spark">
+          <stop stopColor="#19a8a3" stopOpacity="0.63" />
+          <stop offset="1" stopColor="#39d8cf" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <g className="hero-orbit-stars">
+        {stars.map(([x, y, radius]) => (
+          <circle key={x} cx={x} cy={y} r={radius} />
+        ))}
+      </g>
+      <path d="M25 289Q298 202 575 289" stroke="#8cadce" strokeOpacity="0.26" fill="none" />
+      <g transform="rotate(-14 300 181)">
+        <path d={mainOrbit} stroke="url(#hero-orbit-gradient)" fill="none" strokeWidth="1.4" />
+        {animated && (
+          <g>
+            <animateMotion path={mainOrbit} dur="12s" repeatCount="indefinite" />
+            <circle r="13" fill="url(#hero-orbit-spark)" />
+            <circle r="3.4" fill="#008e87" />
+            <circle r="1.35" fill="#ebfffc" />
+          </g>
+        )}
+      </g>
+      <g transform="rotate(17 300 185)">
+        <path d={secondOrbit} stroke="#628dcc" strokeOpacity="0.38" fill="none" strokeDasharray="2.7 5.4" />
+        {animated && (
+          <g>
+            <animateMotion path={secondOrbit} dur="17s" begin="-5s" repeatCount="indefinite" />
+            <circle r="7" fill="#2266f1" fillOpacity="0.12" />
+            <circle r="2.7" fill="#2366e4" />
+          </g>
+        )}
+      </g>
+      {statuses.map(({ id, connector, anchor }) => (
+        <g key={id} className={`hero-orbit-connection hero-orbit-connection--${id}`}>
+          <path d={connector} fill="none" />
+          <circle cx={anchor[0]} cy={anchor[1]} r="4" />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
 export function HeroVisual() {
-    return (<div className="relative mx-auto w-full max-w-[440px] px-2 pt-8 pb-12 lg:max-w-none lg:px-4">
-      <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 h-56 w-56 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(37,99,235,0.22)_0%,rgba(20,184,166,0.14)_42%,transparent_70%)] blur-2xl sm:h-72 sm:w-72"/>
-      <div aria-hidden className="pointer-events-none absolute left-[58%] top-[40%] h-40 w-40 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(20,184,166,0.18),transparent_68%)] blur-xl"/>
+  const reducedMotion = useReducedMotion();
+  const stage = useRef(null);
+  const canvas = useRef(null);
+  const [ready, setReady] = useState(false);
 
-      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }} className="relative z-[1] flex items-center justify-center py-4">
-        
-        <img src="/brand/weconnect-hero-animation.gif" alt="WeConnect" width={960} height={640} className="relative h-auto w-[240px] sm:w-[280px] lg:w-[300px] object-contain mix-blend-multiply select-none" draggable={false}/>
-      </motion.div>
+  useEffect(() => {
+    if (reducedMotion) return;
 
-      {cards.map((card) => (<motion.div key={card.label} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: card.delay, ease: [0.22, 1, 0.36, 1] }} className={`absolute z-[2] ${card.className}`}>
-          <motion.div animate={{ y: [0, -6, 0] }} transition={{ duration: 5.5, repeat: Infinity, ease: "easeInOut", delay: card.delay }} className="flex items-center gap-2 rounded-full border border-white/80 bg-white/90 px-3 py-1.5 shadow-[0_8px_24px_rgba(13,27,61,0.08)] backdrop-blur-md">
-            <card.icon className="h-3.5 w-3.5 text-teal shrink-0"/>
-            <span className="text-[11px] sm:text-xs font-medium text-navy whitespace-nowrap">
-              {card.label}
-            </span>
-          </motion.div>
-        </motion.div>))}
-    </div>);
+    let released = false;
+    let dispose;
+    import("./create-orbital-mark.js")
+      .then(({ mountOrbitalMark }) => {
+        if (released || !stage.current || !canvas.current) return;
+        dispose = mountOrbitalMark(canvas.current, stage.current, () => setReady(false));
+        setReady(Boolean(dispose));
+      })
+      .catch(() => {
+        if (!released) setReady(false);
+      });
+
+    return () => {
+      released = true;
+      dispose?.();
+    };
+  }, [reducedMotion]);
+
+  const live = ready && !reducedMotion;
+
+  return (
+    <div ref={stage} className="hero-orbit" data-live={live ? "true" : undefined}>
+      <div className="hero-orbit-atmosphere" aria-hidden="true" />
+      <OrbitLines animated={!reducedMotion} />
+      <div className="hero-orbit-shadow" aria-hidden="true" />
+      <img className="hero-orbit-symbol" src="/brand/weconnect-symbol.svg" alt="" draggable={false} />
+      <canvas ref={canvas} className="hero-orbit-canvas" aria-hidden="true" />
+      <p className="hero-orbit-wordmark">WeConnect</p>
+      {statuses.map(({ id, label, icon: Icon }) => (
+        <div key={id} data-status={id} className="hero-orbit-status">
+          <span className="hero-orbit-status-icon">
+            <Icon size={15} aria-hidden="true" />
+          </span>
+          {label}
+        </div>
+      ))}
+    </div>
+  );
 }

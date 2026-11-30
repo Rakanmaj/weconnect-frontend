@@ -46,7 +46,7 @@ export function CompanyDeveloperProfile({ developerId, matchContext, headerExtra
               <p className="mt-1 text-body-sm text-slate-600">
                 {developer.careerPath || developer.preferredPosition || "Developer"}
               </p>
-              <motionMeta developer={developer} />
+              <ProfileMeta developer={developer} />
             </div>
           </div>
           <div className="flex flex-col gap-2 shrink-0 w-full sm:w-auto">
@@ -130,13 +130,13 @@ export function CompanyDeveloperProfile({ developerId, matchContext, headerExtra
       </div>
 
       {(developer.education?.length > 0 || growth?.assessments?.length > 0) && (
-        <motionEducation developer={developer} growth={growth} />
+        <ProfileEducation developer={developer} growth={growth} />
       )}
     </div>
   );
 }
 
-function motionMeta({ developer }) {
+function ProfileMeta({ developer }) {
   return (
     <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-body-sm text-slate-500">
       {developer.location && (
@@ -155,7 +155,7 @@ function motionMeta({ developer }) {
   );
 }
 
-function motionEducation({ developer, growth }) {
+function ProfileEducation({ developer, growth }) {
   return (
     <DataCard>
       <h2 className="mb-3 text-sm font-semibold tracking-tight text-slate-900">Education & assessments</h2>

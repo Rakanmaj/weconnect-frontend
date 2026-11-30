@@ -80,7 +80,7 @@ export function AppShell({ children, navItems, user, portal }) {
         company: "border-l-teal",
         admin: "border-l-navy",
     };
-    return (<div className="flex min-h-screen bg-slate-50">
+    return (<div className="workspace-shell flex min-h-screen bg-slate-50">
       <ShellSearch open={searchOpen} onOpenChange={setSearchOpen} navItems={navItems} portal={portal} />
       {/* Mobile overlay */}
       {sidebarOpen && (<div className="fixed inset-0 z-40 bg-black/40 lg:hidden" onClick={() => setSidebarOpen(false)}/>)}
