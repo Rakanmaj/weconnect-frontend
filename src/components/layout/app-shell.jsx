@@ -7,6 +7,15 @@ import { Avatar } from "@/components/ui/avatar";
 import { Logo, LogoMark } from "@/components/brand/logo";
 import { useState } from "react";
 import { canUseCompanyPath } from '@/lib/company-access';
+import { ShellSearch, ShellSearchTrigger } from '@/components/layout/shell-search';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 const iconMap = {
     LayoutDashboard,
     Briefcase,
@@ -65,17 +74,19 @@ export function AppShell({ children, navItems, user, portal }) {
     const pathname = usePathname();
     const [sidebarOpen, setSidebarOpen] = useState(false);
     const [collapsed, setCollapsed] = useState(false);
+    const [searchOpen, setSearchOpen] = useState(false);
     const portalColors = {
         developer: "border-l-primary",
         company: "border-l-teal",
         admin: "border-l-navy",
     };
-    return (<div className="flex min-h-screen bg-surface">
+    return (<div className="workspace-shell flex min-h-screen bg-slate-50">
+      <ShellSearch open={searchOpen} onOpenChange={setSearchOpen} navItems={navItems} portal={portal} />
       {/* Mobile overlay */}
       {sidebarOpen && (<div className="fixed inset-0 z-40 bg-black/40 lg:hidden" onClick={() => setSidebarOpen(false)}/>)}
 
       {/* Sidebar */}
-      <aside className={cn("fixed inset-y-0 left-0 z-50 flex flex-col border-r transition-all duration-200", portal === "admin" ? "bg-[#0A1628] border-[#1E293B]" : "bg-white border-border", collapsed ? "w-[68px]" : "w-64", sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0")}>
+      <aside className={cn("fixed inset-y-0 left-0 z-50 flex flex-col border-r border-slate-200 transition-all duration-200 bg-white", portal === "admin" ? "bg-[#0A1628] border-[#1E293B]" : "bg-white", collapsed ? "w-[68px]" : "w-64", sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0")}>
         <div className={cn("flex h-16 items-center border-b px-4", portal === "admin" ? "admin-sidebar-border border-[#1E293B]" : "border-border", collapsed && "justify-center")}>
           {!collapsed && (<Link href="/" className="flex items-center min-w-0">
               <Logo iconSize={28} inverted={portal === "admin"}/>
@@ -90,11 +101,11 @@ export function AppShell({ children, navItems, user, portal }) {
           {navItems.map((item) => {
             const Icon = iconMap[item.icon] || LayoutDashboard;
             const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
-            return (<Link key={item.href} href={item.href} onClick={() => setSidebarOpen(false)} className={cn("group flex items-center gap-3 rounded-[8px] px-2 py-1.5 text-sm font-medium transition-colors min-w-0", portal === "admin"
+            return (<Link key={item.href} href={item.href} onClick={() => setSidebarOpen(false)} className={cn("group flex items-center gap-3 rounded-lg px-2 py-2 text-sm font-medium transition-colors min-w-0 min-h-[44px]", portal === "admin"
                     ? cn("admin-nav-link", isActive && "admin-nav-active")
                     : isActive
-                        ? "bg-blue-50 text-primary"
-                        : "text-neutral-dark hover:bg-surface hover:text-navy", collapsed && "justify-center px-2")} title={collapsed ? item.label : undefined}>
+                        ? "bg-muted/60 text-foreground border-l-2 border-primary -ml-px pl-[calc(0.5rem-1px)]"
+                        : "text-muted hover:bg-muted/40 hover:text-foreground border-l-2 border-transparent", collapsed && "justify-center px-2")} title={collapsed ? item.label : undefined}>
                 <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-all", portal === "admin"
                     ? isActive ? "bg-white/15 text-white" : "bg-white/[0.06] text-slate-300 group-hover:bg-white/10"
                     : isActive ? "bg-primary text-white shadow-sm shadow-primary/20" : "bg-surface text-muted")}>
@@ -123,37 +134,51 @@ export function AppShell({ children, navItems, user, portal }) {
       {/* Main */}
       <div className={cn("flex-1 flex flex-col min-w-0 transition-all duration-200", collapsed ? "lg:ml-[68px]" : "lg:ml-64")}>
         {/* Top bar */}
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b border-border bg-white px-4 lg:px-8">
-          <button className="lg:hidden p-2 rounded-[6px] hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" onClick={() => setSidebarOpen(true)} aria-label="Open navigation">
+        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-slate-200 bg-white/95 backdrop-blur-md px-4 lg:px-8">
+          <button className="lg:hidden p-2.5 min-h-11 min-w-11 rounded-lg hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" onClick={() => setSidebarOpen(true)} aria-label="Open navigation">
             <Menu className="h-5 w-5"/>
           </button>
           <button className="hidden lg:flex p-2 rounded-[6px] hover:bg-surface text-muted" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? "Expand navigation" : "Collapse navigation"}>
             <ChevronLeft className={cn("h-4 w-4 transition-transform", collapsed && "rotate-180")}/>
           </button>
 
-          <div className="flex-1 max-w-md hidden sm:block">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted"/>
-              <input type="search" placeholder="Search..." className="w-full h-10 pl-9 pr-4 rounded-[6px] border border-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary"/>
-            </div>
+          <div className="flex-1 max-w-md hidden sm:flex justify-center lg:justify-start">
+            <ShellSearchTrigger onOpen={() => setSearchOpen(true)} />
           </div>
 
           <div className="flex items-center gap-2 ml-auto">
-            <Link href={`/${portal}/notifications`} className="relative flex h-9 w-9 items-center justify-center rounded-lg border border-transparent text-muted transition-all hover:border-border hover:bg-surface hover:text-navy" aria-label="Notifications">
+            <button type="button" className="sm:hidden flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-border/50 text-muted" onClick={() => setSearchOpen(true)} aria-label="Search">
+              <Search className="h-5 w-5"/>
+            </button>
+            <Link href={`/${portal}/notifications`} className="relative flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-border/50 text-muted transition-all hover:bg-muted/40 hover:text-foreground" aria-label="Notifications">
               <BellRing className="h-[18px] w-[18px]"/>
               <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-primary"/>
             </Link>
-            {(portal !== 'company' || canUseCompanyPath(auth.user, '/company/settings')) && <Link href={`/${portal}/settings`} className="hidden h-9 w-9 items-center justify-center rounded-lg border border-transparent text-muted transition-all hover:border-border hover:bg-surface hover:text-navy sm:flex" aria-label="Settings">
-              <SlidersHorizontal className="h-[18px] w-[18px]"/>
-            </Link>}
-            <Link href={portal === "admin" ? "/admin/login" : "/login"} onClick={signOut} aria-disabled={signingOut} className="flex h-9 w-9 items-center justify-center rounded-lg border border-transparent text-muted transition-all hover:border-red-100 hover:bg-red-50 hover:text-red-600" aria-label="Sign out">
-              <LogOut className="h-[18px] w-[18px]"/>
-            </Link>
+            <DropdownMenu>
+              <DropdownMenuTrigger className="flex min-h-11 items-center gap-2 rounded-lg border border-border/50 px-2 hover:bg-muted/40 outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                <Avatar name={user.name} size="sm"/>
+                <span className="hidden md:inline text-sm font-medium truncate max-w-[8rem]">{user.name}</span>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-52">
+                <DropdownMenuLabel className="truncate">{user.name}</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                {(portal !== "company" || canUseCompanyPath(auth.user, `/${portal}/settings`)) && (
+                  <DropdownMenuItem asChild>
+                    <Link href={`/${portal}/settings`} className="flex items-center gap-2">
+                      <SlidersHorizontal className="h-4 w-4"/> Settings
+                    </Link>
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuItem onSelect={e => { e.preventDefault(); void signOut(e); }} className="text-red-600 focus:text-red-600">
+                  <LogOut className="h-4 w-4 mr-2"/> Sign out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </header>
 
         {/* Content */}
-        <main className={cn("flex-1 p-4 lg:p-8 max-w-[1280px] w-full mx-auto", portalColors[portal])}>
+        <main className={cn("flex-1 p-4 lg:p-8 max-w-[1400px] w-full mx-auto pb-24 lg:pb-8", portalColors[portal])}>
           {signOutError && <div className="mb-4"><AuthError message={signOutError} /></div>}
           {children}
         </main>

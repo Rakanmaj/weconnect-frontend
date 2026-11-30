@@ -1,9 +1,7 @@
 import Link from "@/router";
 import { usePathname } from "@/router";
-import { useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { BadgeDollarSign, Building2, Code2, Compass, Info, Menu, X, } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { useEffect, useRef, useState } from "react";
+import { ArrowUpRight, BadgeDollarSign, Building2, Code2, Compass, Info, Menu, X } from "lucide-react";
 import { PUBLIC_NAV, BRAND } from "@/lib/constants";
 import { Logo, BrandTagline } from "@/components/brand/logo";
 import { PublicExperience, PublicPageTransition } from "@/components/public/public-motion";
@@ -17,61 +15,74 @@ const publicNavIcons = {
 export function PublicNavbar() {
     const pathname = usePathname();
     const [mobileOpen, setMobileOpen] = useState(false);
-    return (<header className="sticky top-0 z-50 border-b border-border bg-white/95 backdrop-blur-sm">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 lg:px-8">
-        <Link href="/" className="flex items-center gap-2.5 shrink-0 min-w-0">
-          <Logo iconSize={34}/>
+    const mobileButton = useRef(null);
+    useEffect(() => {
+        if (!mobileOpen) return;
+        function closeWithEscape(event) {
+            if (event.key !== "Escape") return;
+            setMobileOpen(false);
+            mobileButton.current?.focus();
+        }
+        function closeOnDesktop(event) {
+            if (event.matches) setMobileOpen(false);
+        }
+        const desktop = window.matchMedia("(min-width: 56em)");
+        window.addEventListener("keydown", closeWithEscape);
+        desktop.addEventListener("change", closeOnDesktop);
+        return () => {
+            window.removeEventListener("keydown", closeWithEscape);
+            desktop.removeEventListener("change", closeOnDesktop);
+        };
+    }, [mobileOpen]);
+
+    return (<header className="public-navbar">
+      <div className="public-navbar-inner mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <Link href="/" aria-label="WeConnect home" className="public-brand-link focus-ring" onClick={() => setMobileOpen(false)}>
+          <Logo variant="horizontal"/>
         </Link>
 
-        <nav className="hidden md:flex items-center gap-8">
+        <nav className="public-navbar-links" aria-label="Main navigation">
           {PUBLIC_NAV.map((item) => {
             const active = pathname === item.href;
-            return (<Link key={item.href} href={item.href} className={cn("group relative inline-flex items-center gap-1.5 text-sm font-medium transition-colors", active ? "text-primary" : "text-neutral-dark hover:text-navy")}>
+            return (<Link key={item.href} href={item.href} className="public-nav-link focus-ring" aria-current={active ? "page" : undefined}>
                 {item.label}
-                <span className={cn("absolute -bottom-2 left-0 h-0.5 rounded-full bg-primary transition-all", active ? "w-full" : "w-0 group-hover:w-full")}/>
               </Link>);
         })}
         </nav>
 
-        <div className="hidden md:flex items-center gap-3">
-          <Link href="/login" className="inline-flex h-9 items-center justify-center px-3 text-sm font-medium text-navy hover:bg-surface rounded-[6px] transition-colors">
-            Sign In
+        <div className="public-navbar-actions">
+          <Link href="/login" className="public-nav-link focus-ring">
+            Sign in
           </Link>
-          <Link href="/register" className="inline-flex h-9 items-center justify-center px-3 text-sm font-medium text-white bg-primary hover:bg-primary-hover rounded-[6px] transition-colors">
-            Get Started
+          <Link href="/register" className="public-nav-cta focus-ring">
+            Get started <ArrowUpRight size={15} aria-hidden="true"/>
           </Link>
         </div>
 
-        <button className="md:hidden p-2 rounded-[6px] hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" onClick={() => setMobileOpen(!mobileOpen)} aria-label={mobileOpen ? "Close navigation" : "Open navigation"} aria-expanded={mobileOpen}>
-          {mobileOpen ? <X className="h-5 w-5"/> : <Menu className="h-5 w-5"/>}
+        <button type="button" ref={mobileButton} className="public-menu-toggle focus-ring" onClick={() => setMobileOpen(open => !open)}
+          aria-label={mobileOpen ? "Close navigation" : "Open navigation"} aria-expanded={mobileOpen} aria-controls="public-mobile-navigation">
+          {mobileOpen ? <X size={21} aria-hidden="true"/> : <Menu size={21} aria-hidden="true"/>}
         </button>
       </div>
 
-      <AnimatePresence initial={false}>
-        {mobileOpen && (<motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.22, ease: "easeOut" }} className="md:hidden overflow-hidden border-t border-border bg-white">
-            <div className="px-4 py-4 space-y-2">
-              {PUBLIC_NAV.map((item, index) => {
-                const Icon = publicNavIcons[item.href] ?? Compass;
-                return (<motion.div key={item.href} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: index * 0.035 }}>
-                    <Link href={item.href} className={cn("flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium", pathname === item.href ? "bg-primary/5 text-primary" : "text-neutral-dark hover:bg-surface")} onClick={() => setMobileOpen(false)}>
-                      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface text-primary">
-                        <Icon className="h-4 w-4"/>
-                      </span>
-                      {item.label}
-                    </Link>
-                  </motion.div>);
-            })}
-              <div className="flex flex-col gap-2 pt-3 border-t border-border">
-                <Link href="/login" className="inline-flex h-11 items-center justify-center gap-2 rounded-[6px] border border-border bg-white text-sm font-medium text-navy hover:bg-surface">
-                  Sign In
+      <nav id="public-mobile-navigation" className="public-navbar-mobile" aria-label="Main navigation" hidden={!mobileOpen}>
+        {PUBLIC_NAV.map(item => {
+            const Icon = publicNavIcons[item.href] ?? Compass;
+            return (
+                <Link key={item.href} href={item.href} className="public-nav-link focus-ring"
+                  aria-current={pathname === item.href ? "page" : undefined} onClick={() => setMobileOpen(false)}>
+                  <Icon size={18} aria-hidden="true"/>
+                  {item.label}
                 </Link>
-                <Link href="/register" className="inline-flex h-11 items-center justify-center gap-2 rounded-[6px] bg-primary text-sm font-medium text-white hover:bg-primary-hover">
-                  Get Started
-                </Link>
-              </div>
-            </div>
-          </motion.div>)}
-      </AnimatePresence>
+            );
+        })}
+        <div className="public-mobile-actions">
+          <Link href="/login" className="public-nav-link focus-ring" onClick={() => setMobileOpen(false)}>Sign in</Link>
+          <Link href="/register" className="public-nav-cta focus-ring" onClick={() => setMobileOpen(false)}>
+            Get started <ArrowUpRight size={15} aria-hidden="true"/>
+          </Link>
+        </div>
+      </nav>
     </header>);
 }
 export function PublicFooter() {
@@ -80,7 +91,7 @@ export function PublicFooter() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
           <div className="col-span-2 md:col-span-1">
             <Link href="/" className="inline-flex items-center gap-2 mb-3">
-              <Logo iconSize={30}/>
+              <Logo variant="horizontal"/>
             </Link>
             <BrandTagline className="mb-3"/>
             <p className="text-body-sm text-muted max-w-xs">

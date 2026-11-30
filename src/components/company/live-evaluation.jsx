@@ -1,17 +1,195 @@
 import { useState } from "react";
 import Link from "@/router";
+import { ExternalLink, Play, Users } from "lucide-react";
 import { LoadingProfile } from "@/components/account/profile-tools";
 import { ProjectTabs } from "@/components/company/project-tabs";
 import { projectPerson } from "@/components/company/live-project";
+import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
+import { ProgressBar } from "@/components/ui/progress";
+import { StatusBadge } from "@/components/ui/status-badges";
 import { api, useResource } from "@/lib/api";
 import { AuthError } from "@/lib/auth";
+import { formatDate } from "@/lib/utils";
 
 const outcomeLabel = value => value === "completed" ? "Completed" : "Not completed";
 const percent = value => value == null ? "—" : value + "%";
 const assignmentSubmissions = (data, id) => data.submissions.filter(row => row.match_id === id);
+const acceptedStatuses = new Set(["accepted", "selected", "hired"]);
+
+function milestoneProgress(milestones, submissions, progress, matchId) {
+  if (!milestones?.length) return { percent: 0, lastUpdate: null, label: "Not started" };
+  const submissionRows = submissions.filter((row) => row.match_id === matchId);
+  const progressRows = progress?.filter((row) => row.match_id === matchId) || [];
+  const checked = progressRows.filter((row) => row.checked).length;
+  const submitted = milestones.filter((phase) => {
+    const row = submissionRows.find((entry) => entry.milestone_id === phase.id);
+    return row && ["submitted", "accepted"].includes(row.status);
+  }).length;
+  const done = Math.max(checked, submitted);
+  const timestamps = [
+    ...submissionRows.map((row) => row.updated_at || row.submitted_at),
+    ...progressRows.map((row) => row.updated_at),
+  ].filter(Boolean);
+  const lastUpdate = timestamps.length ? timestamps.sort().at(-1) : null;
+  const percentValue = Math.round((done / milestones.length) * 100);
+  const label =
+  submitted === milestones.length ? "All milestones submitted" : submitted > 0 ? "In progress" : checked > 0 ? "Drafting" : "Not started";
+  return { percent: percentValue, lastUpdate, label };
+}
+
+export function LiveProjectProgress({ id }) {
+  const overview = useResource(`/company/projects/${id}`);
+  const delivery = useResource(`/company/projects/${id}/delivery`);
+  if (!overview.data) return <LoadingProfile error={overview.error}/>;
+  const { project, milestones, matches, submissions } = overview.data;
+  const progress = delivery.data?.progress;
+  const accepted = matches.filter((match) => acceptedStatuses.has(match.status));
+  return (
+    <>
+      <ProjectTabs live projectId={id} projectTitle={project.title}/>
+      <AuthError message={delivery.error}/>
+      <div className="mb-6 flex items-start gap-3 rounded-[8px] border border-amber-200 bg-amber-50 p-4">
+        <Users className="mt-0.5 h-5 w-5 shrink-0 text-amber-700"/>
+        <div>
+          <p className="text-label text-amber-900">Independent contributors — not a team</p>
+          <p className="mt-0.5 text-body-sm text-amber-800">
+            Only developers who accepted appear here. Progress uses milestone drafts and submissions from the API.
+          </p>
+        </div>
+      </div>
+      {!accepted.length ? (
+        <Card><CardContent className="pt-6 text-body-sm text-muted">No accepted developers yet. Send invitations from Matches.</CardContent></Card>
+      ) : (
+        <div className="grid gap-4 lg:grid-cols-2">
+          {accepted.map((match) => {
+            const stats = milestoneProgress(milestones, submissions, progress, match.id);
+            return (
+              <Card key={match.id}>
+                <CardContent className="pt-6">
+                  <div className="mb-4 flex items-center gap-3">
+                    <Avatar name={projectPerson(match)}/>
+                    <div>
+                      <p className="text-label text-foreground">{projectPerson(match)}</p>
+                      <p className="text-caption">{match.career_path || "Developer"} · Solo contributor</p>
+                      <StatusBadge status={stats.label} className="mt-1"/>
+                    </div>
+                  </div>
+                  <ProgressBar value={stats.percent} showLabel color="teal"/>
+                  <p className="mt-2 text-caption">
+                    Updated {stats.lastUpdate ? formatDate(stats.lastUpdate) : "—"}
+                  </p>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+      <div className="mt-6 flex justify-end">
+        <Button asChild><Link href={`/company/projects/${id}/submissions`}>Review submissions</Link></Button>
+      </div>
+    </>
+  );
+}
+
+export function LiveProjectSubmissions({ id }) {
+  const { data, error } = useResource(`/company/projects/${id}/delivery`);
+  if (!data) return <LoadingProfile error={error}/>;
+  const developers = data.assignments.filter((person) => assignmentSubmissions(data, person.id).length > 0);
+  const latestVersion = (submission) =>
+    data.versions?.filter((row) => row.submission_id === submission.id).sort((a, b) => b.version - a.version)[0]
+    || submission;
+  return (
+    <>
+      <ProjectTabs live projectId={id} projectTitle={data.project.title}/>
+      <p className="mb-4 text-body-sm text-muted">
+        Review each developer&apos;s milestone evidence. Files and links come from submitted versions.
+      </p>
+      {!developers.length ? (
+        <Card><CardContent className="pt-6 text-body-sm text-muted">No submissions yet. Developers who declined or are still in progress are not listed here.</CardContent></Card>
+      ) : (
+        <div className="space-y-4">
+          {developers.map((person) => {
+            const rows = assignmentSubmissions(data, person.id);
+            const lastSubmitted = rows.map((row) => row.updated_at || row.submitted_at).filter(Boolean).sort().at(-1);
+            const overall = rows.every((row) => row.status === "accepted")
+              ? "Accepted"
+              : rows.some((row) => row.status === "revision")
+                ? "Revision requested"
+                : "Submitted";
+            return (
+              <Card key={person.id}>
+                <CardContent className="pt-6">
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <Avatar name={projectPerson(person)}/>
+                      <div className="min-w-0">
+                        <p className="text-label text-foreground">{projectPerson(person)}</p>
+                        <p className="text-caption">{lastSubmitted ? `Last activity ${formatDate(lastSubmitted)}` : "Submitted"}</p>
+                        <StatusBadge status={overall} className="mt-2"/>
+                      </div>
+                    </div>
+                    <p className="text-caption">{rows.length} milestone submission{rows.length === 1 ? "" : "s"}</p>
+                  </div>
+                  <div className="mt-4 space-y-4">
+                    {data.milestones.map((phase) => {
+                      const row = rows.find((entry) => entry.milestone_id === phase.id);
+                      if (!row) return null;
+                      const version = latestVersion(row);
+                      return (
+                        <div key={phase.id} className="space-y-2 border-t border-border pt-3">
+                          <p className="text-label">{phase.title}</p>
+                          <p className="text-body-sm text-muted whitespace-pre-wrap break-words">{version.summary || row.summary}</p>
+                          <SubmissionLinks row={version} submission={row} projectId={id} files={data.files || []}/>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <div className="mt-4">
+                    <Button variant="secondary" size="sm" asChild>
+                      <Link href={`/company/projects/${id}/evaluation`}>Open evaluation</Link>
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+      <div className="mt-6">
+        <Button asChild><Link href={`/company/projects/${id}/compare`}>Compare submissions</Link></Button>
+      </div>
+    </>
+  );
+}
+
+function SubmissionLinks({ row, submission, projectId, files }) {
+  const versionId = row.id || submission.version_id;
+  const demoUrl = row.demo_url || submission.demo_url;
+  const repoUrl = row.repository_url || submission.repository_url;
+  const linked = files.filter((file) => file.submission_version_id === versionId);
+  return (
+    <div className="flex flex-wrap gap-2">
+      {demoUrl && /^https?:\/\//i.test(demoUrl) && (
+        <a href={demoUrl} target="_blank" rel="noopener noreferrer">
+          <Button variant="secondary" size="sm"><Play className="h-4 w-4"/> View demo</Button>
+        </a>
+      )}
+      {repoUrl && /^https?:\/\//i.test(repoUrl) && (
+        <a href={repoUrl} target="_blank" rel="noopener noreferrer">
+          <Button variant="secondary" size="sm"><ExternalLink className="h-4 w-4"/> Repository</Button>
+        </a>
+      )}
+      {linked.map((file) => (
+        <a key={file.id} href={`/api/company/projects/${projectId}/evidence/${file.id}`} target="_blank" rel="noreferrer">
+          <Button variant="secondary" size="sm"><ExternalLink className="h-4 w-4"/> {file.original_name}</Button>
+        </a>
+      ))}
+    </div>
+  );
+}
 
 export function LiveProjectCompare({ id }) {
   const { data, error } = useResource(`/company/projects/${id}/delivery`);

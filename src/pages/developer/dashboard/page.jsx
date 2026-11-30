@@ -9,13 +9,22 @@ import { Card, StatCard } from "@/components/developer/card";
 import { LevelBadge, StatusBadge } from "@/components/ui/status-badges";
 import { VerifiedBadge } from "@/components/ui/verified-badge";
 import { ProgressBar, MatchScore, PerformanceMetric } from "@/components/ui/progress";
-import { developerProjects, developerNotifications, skillChallenges, hiringPipeline, } from "@/lib/mock-data";
+import { developerNotifications, skillChallenges, hiringPipeline, } from "@/lib/mock-data";
+import { engagementProjectsHref, engagementWorkLabel, primaryEngagement, engagementTab } from "@/components/developer/project-assignment";
+import { AuthError } from "@/lib/auth";
+import { LoadingProfile } from "@/components/account/profile-tools";
 export default function DeveloperDashboardPage() {
     const { user } = useAuth();
     const { data: growth } = useResource('/growth/overview');
-    const invitation = developerProjects.find((p) => p.assignments?.some((a) => a.invitationStatus === "Invited" || a.invitationStatus === "Pending Response"));
+    const engagements = useResource('/engagements');
+    const liveInvite = engagements.data?.items.find((item) => item.status === "invited");
+    const focus = engagements.data ? primaryEngagement(engagements.data) : null;
+    const activeProject = focus && focus.status !== "invited" ? focus : null;
+    const invitation = liveInvite && (!activeProject || liveInvite.id !== activeProject.id) ? liveInvite : null;
+    const workLabel = activeProject && engagements.data ? engagementWorkLabel(activeProject, engagements.data) : "";
     const unread = developerNotifications.filter((n) => !n.read).length;
     const interview = hiringPipeline.find((h) => h.developer.id === user.id);
+    const engagementsLoading = !engagements.data && !engagements.error;
     return (<div className="min-w-0 space-y-8">
       <PageHeader title={`Welcome back, ${user.firstName}`} description="Your verified performance overview and next actions." action={<Button variant="secondary" size="sm" asChild>
             <Link href="/developer/notifications">
@@ -24,6 +33,7 @@ export default function DeveloperDashboardPage() {
           </Button>}/>
 
       <GrowthSummary />
+      <AuthError message={engagements.error}/>
       {/* Level & verification row */}
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card className="sm:col-span-2">
@@ -46,13 +56,26 @@ export default function DeveloperDashboardPage() {
         {/* Active project */}
         <Card className="lg:col-span-2">
           <SectionHeader title="Active Project" action={<Button variant="ghost" size="sm" asChild>
-                <Link href="/developer/projects">Open projects</Link>
+                <Link href="/developer/projects?tab=active">Open projects</Link>
               </Button>}/>
-          <p className="text-body-sm text-muted">No company project is active yet. Invitations you accept will show up here.</p>
+          {engagementsLoading ? <LoadingProfile/> : activeProject ? (
+            <div className="space-y-3">
+              <p className="font-medium text-navy truncate">{activeProject.title}</p>
+              <p className="text-caption truncate">{activeProject.company_name} · {activeProject.project_type}</p>
+              <StatusBadge status={workLabel} className="w-fit"/>
+              <Button size="sm" asChild>
+                <Link href={engagementProjectsHref(activeProject, engagements.data)}>
+                  {workLabel === "Awaiting company review" ? "View submission" : "Continue assignment"}
+                </Link>
+              </Button>
+            </div>
+          ) : (
+            <p className="text-body-sm text-muted">No company project is active yet. Invitations you accept will show up here.</p>
+          )}
         </Card>
 
         {/* Invitation */}
-        {invitation && (<Card>
+        {engagementsLoading ? null : invitation && (<Card>
             <SectionHeader title="Project Invitation"/>
             <div className="flex items-start gap-3 min-w-0">
               <div className="h-10 w-10 rounded-[6px] bg-teal/10 flex items-center justify-center shrink-0">
@@ -60,8 +83,8 @@ export default function DeveloperDashboardPage() {
               </div>
               <div className="min-w-0 flex-1">
                 <p className="font-medium text-navy truncate">{invitation.title}</p>
-                <p className="text-caption truncate">{invitation.company.name}</p>
-                <MatchScore score={invitation.matchScore ?? 94} size="sm" className="mt-2"/>
+                <p className="text-caption truncate">{invitation.company_name}</p>
+                {invitation.total_score != null && <MatchScore score={invitation.total_score} size="sm" className="mt-2"/>}
               </div>
             </div>
             <Button className="w-full mt-4" size="sm" asChild>
@@ -104,7 +127,19 @@ export default function DeveloperDashboardPage() {
         {/* Deadlines */}
         <Card>
           <SectionHeader title="Upcoming Deadlines"/>
-          <p className="text-body-sm text-muted">No upcoming deadlines.</p>
+          {engagementsLoading ? <LoadingProfile/> : (() => {
+            const upcoming = (engagements.data?.items || [])
+              .filter((item) => item.deadline && ["invited", "accepted", "selected"].includes(item.status))
+              .sort((a, b) => String(a.deadline).localeCompare(String(b.deadline)))[0];
+            return upcoming ? (
+              <div>
+                <p className="font-medium text-navy truncate">{upcoming.title}</p>
+                <p className="text-caption">Due {String(upcoming.deadline).slice(0, 10)}</p>
+              </div>
+            ) : (
+              <p className="text-body-sm text-muted">No upcoming deadlines.</p>
+            );
+          })()}
         </Card>
 
         {/* Career activity */}

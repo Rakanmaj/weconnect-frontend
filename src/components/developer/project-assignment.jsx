@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { api, useResource } from "@/lib/api";
 import { AuthError } from "@/lib/auth";
 
-export const isAssignmentId = id => /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id || "");
+export { isAssignmentId } from "@/lib/demo-mode";
 const statusLabel = value => value.replaceAll("-", " ");
 
 export function engagementTab(item, data) {
@@ -19,6 +19,35 @@ export function engagementTab(item, data) {
   const phases = data.milestones.filter(phase => phase.project_id === item.project_id);
   return phases.length && phases.every(phase => data.submissions.some(sub => sub.match_id === item.id &&
     sub.milestone_id === phase.id && sub.status !== "revision")) ? "submitted" : "active";
+}
+
+/** Highest-priority engagement for dashboard highlights (active work before review-only). */
+export function primaryEngagement(data) {
+  if (!data?.items?.length) return null;
+  const priority = item => {
+    const tab = engagementTab(item, data);
+    const rank = { active: 0, submitted: 1, invited: 2, completed: 3, "not-completed": 4, invitations: 5 };
+    if (item.status === "invited") return rank.invited;
+    return rank[tab] ?? 9;
+  };
+  return [...data.items].sort((a, b) => priority(a) - priority(b))[0];
+}
+
+export function engagementWorkLabel(item, data) {
+  const tab = engagementTab(item, data);
+  if (item.status === "invited") return "Invitation pending";
+  if (tab === "active") return "In progress";
+  if (tab === "submitted") return "Awaiting company review";
+  if (tab === "completed") return "Completed";
+  if (tab === "not-completed") return "Not completed";
+  return statusLabel(item.status);
+}
+
+export function engagementProjectsHref(item, data) {
+  const tab = engagementTab(item, data);
+  if (item.status === "invited") return `/developer/projects/invitations/${item.id}`;
+  if (["active", "submitted"].includes(tab)) return `/developer/projects/${item.id}`;
+  return `/developer/projects?tab=${tab}`;
 }
 
 export function EngagementCards({ data, tab }) {
