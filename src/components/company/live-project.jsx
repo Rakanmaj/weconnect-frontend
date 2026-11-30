@@ -93,8 +93,8 @@ export function ProjectMatches({ id }) {
   const permissions = user.companyAccess?.permissions || [];
   const manage = permissions.includes("projects:manage") && user.verificationStatus === "verified";
   const proposed = matches.filter(match => match.status === "proposed");
-  const topThree = topRankedMatches(matches, 3);
-  const otherMatches = matches.filter(match => !topThree.some(row => row.id === match.id));
+  const topCandidates = topRankedMatches(matches, 4);
+  const otherMatches = matches.filter(match => !topCandidates.some(row => row.id === match.id));
   const endpoint = `/company/projects/${id}`;
   async function run(action, body) {
     setBusy(true);
@@ -147,7 +147,7 @@ export function ProjectMatches({ id }) {
           <TabsTrigger value="compare">Compare</TabsTrigger>
         </TabsList>
         <TabsContent value="candidates" className="space-y-4">
-          {topThree.map(match => (
+          {topCandidates.map(match => (
             <CandidatePanel
               key={match.id}
               match={match}
@@ -164,8 +164,8 @@ export function ProjectMatches({ id }) {
               onHire={() => run("/hires", { developerId: match.developer_id, salary: Number(salary) })}
             />
           ))}
-          {topThree.length < 3 && (
-            <p className="text-caption text-muted">Fewer than three developers were eligible for this brief.</p>
+          {topCandidates.length < 4 && (
+            <p className="text-caption text-muted">Fewer than four developers were eligible for this brief.</p>
           )}
           {otherMatches.length > 0 && (
             <div className="pt-4 border-t border-border">
@@ -182,7 +182,7 @@ export function ProjectMatches({ id }) {
           <p className="text-body-sm text-muted mb-4 max-w-2xl hidden md:block">
             Side-by-side rubric comparison. Checkmarks and scores reflect stored data — unknowns are not treated as zero.
           </p>
-          <CandidateCompare matches={topThree} projectId={project.id} />
+          <CandidateCompare matches={topCandidates} projectId={project.id} />
         </TabsContent>
       </Tabs>
     )}
