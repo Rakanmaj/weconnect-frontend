@@ -2,19 +2,19 @@
 
 :root {
   --background: #ffffff;
-  --foreground: #0f172a;
-  --surface: #f8fafc;
-  --muted: #64748b;
-  --border: #e2e8f0;
+  --foreground: #0D1B3D;
+  --surface: #F5F7FA;
+  --muted: #6B7280;
+  --border: #E5E7EB;
   --card: #ffffff;
   --primary: #2563EB;
   --primary-hover: #1D4ED8;
   --navy: #0D1B3D;
   --teal: #14B8A6;
-  --success: #10B981;
+  --success: #22C55E;
   --warning: #F59E0B;
   --destructive: #EF4444;
-  --neutral-dark: #0f172a;
+  --neutral-dark: #1F2937;
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
@@ -49,11 +49,21 @@ html {
 }
 
 body {
-  background: var(--surface);
-  color: var(--foreground);
+  background: var(--background);
+  color: var(--neutral-dark);
   font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+.workspace-shell {
+  --foreground: #0f172a;
+  --surface: #f8fafc;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --success: #10B981;
+  --neutral-dark: #0f172a;
+  color: var(--foreground);
 }
 
 .text-display {
@@ -81,6 +91,9 @@ body {
   font-size: 1.25rem;
   line-height: 1.4;
   font-weight: 600;
+}
+
+.workspace-shell .text-h3 {
   letter-spacing: -0.02em;
 }
 
