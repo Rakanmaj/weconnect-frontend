@@ -2,6 +2,7 @@ import { cn } from "@/lib/utils";
 /** Official stacked WeConnect mark + wordmark (1024×682) */
 const LOGO_SRC = "/brand/weconnect-logo.png";
 const LOGO_ICON_SRC = "/brand/logo-icon.svg";
+const PUBLIC_SYMBOL_SRC = "/brand/weconnect-symbol.svg";
 const CIRCULAR_LOGO_SRC = "/brand/logo-circular.png";
 const LOGO_ASPECT = 1024 / 682;
 /** Official circular artwork used in immersive authentication experiences. */
@@ -34,6 +35,14 @@ export function LogoWordmark({ className, inverted }) {
     </span>);
 }
 export function Logo({ variant = "full", className, iconSize = 32, inverted = false, }) {
+    if (variant === "horizontal") {
+        return (
+            <span className={cn("public-brand", className)}>
+              <img src={PUBLIC_SYMBOL_SRC} alt="" width="48" height="31" draggable={false}/>
+              <span className="public-brand-wordmark">WeConnect</span>
+            </span>
+        );
+    }
     if (variant === "mark") {
         return <LogoMark className={className} size={iconSize}/>;
     }

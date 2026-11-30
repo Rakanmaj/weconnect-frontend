@@ -1,12 +1,42 @@
 import Link from "@/router";
-import { motion } from "framer-motion";
-import { ArrowRight, Building2, Code2, ShieldCheck, Target, Users, Zap, } from "lucide-react";
+import { useRef, useState } from "react";
+import { motion, useInView, useReducedMotion } from "framer-motion";
+import { ArrowRight, Building2, Code2, ShieldCheck, Target, Users, Zap } from "lucide-react";
 import { PublicLayout } from "@/components/layout/public-layout";
 import { Button } from "@/components/ui/button";
 import { CtaSection } from "@/components/public/cta-section";
 import { HeroProductPreview } from "@/components/public/hero-product-preview";
 import { HeroVisual } from "@/components/public/hero-visual";
 import { ProfilePreview } from "@/components/public/profile-preview";
+
+const hiringGapStill = "/brand/hiring-gap-bridge.webp";
+const hiringGapGif = "/brand/hiring-gap-split.gif";
+
+function HiringGapArtwork() {
+  const artwork = useRef(null);
+  const inView = useInView(artwork, { once: true, amount: 0.45 });
+  const reduceMotion = useReducedMotion();
+  const [animationFailed, setAnimationFailed] = useState(false);
+  const play = inView && !reduceMotion && !animationFailed;
+
+  return (
+    <div ref={artwork} className="hiring-gap-art">
+      <picture>
+        <source media="(prefers-reduced-motion: reduce)" srcSet={hiringGapStill} />
+        <img
+          src={play ? hiringGapGif : hiringGapStill}
+          alt="Code, testing, and a finished project form a bridge between a résumé and a hiring checklist"
+          width={1200}
+          height={960}
+          loading="lazy"
+          decoding="async"
+          onError={play ? () => setAnimationFailed(true) : undefined}
+        />
+      </picture>
+    </div>
+  );
+}
+
 const fadeUp = {
     initial: { opacity: 0, y: 20 },
     whileInView: { opacity: 1, y: 0 },
@@ -19,7 +49,7 @@ export default function HomePage() {
       <section className="relative overflow-hidden bg-white">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_55%_at_12%_20%,rgba(37,99,235,0.08),transparent_58%)]"/>
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_55%_50%_at_88%_35%,rgba(20,184,166,0.10),transparent_55%)]"/>
-        <div className="relative mx-auto max-w-7xl px-4 lg:px-8 py-10 sm:py-12 lg:flex lg:min-h-[calc(100vh-4rem)] lg:items-center lg:py-10">
+        <div className="relative mx-auto max-w-7xl px-4 lg:px-8 py-10 sm:py-12 lg:flex lg:min-h-[calc(100vh-4.875rem)] lg:items-center lg:py-10">
           <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-12 xl:gap-16">
             <div className="max-w-xl">
               <motion.span initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="inline-flex items-center rounded-full border border-primary/15 bg-primary/5 px-3 py-1 text-[11px] sm:text-xs font-medium tracking-wide text-primary">
@@ -61,64 +91,31 @@ export default function HomePage() {
       </section>
 
       {/* Problem */}
-      <section className="py-20 lg:py-28 bg-white">
-        <div className="mx-auto max-w-7xl px-4 lg:px-8">
-          <motion.div {...fadeUp} className="max-w-2xl mx-auto text-center mb-16">
-            <h2 className="text-h1 text-navy">The hiring gap is real</h2>
-            <p className="mt-4 text-body-lg text-muted">
-              Both sides lose when decisions are based on potential instead of proof.
-            </p>
-          </motion.div>
-
-          <div className="grid md:grid-cols-2 gap-8 lg:gap-12">
-            <motion.div {...fadeUp} transition={{ ...fadeUp.transition, delay: 0.1 }} className="public-card p-7 lg:p-8">
-              <div className="flex items-center gap-3 mb-5">
-                <div className="public-card-icon">
-                  <Code2 className="h-5 w-5"/>
-                </div>
-                <h3 className="text-h2 text-navy">For Developers</h3>
-              </div>
-              <ul className="space-y-4">
-                {[
-            "Strong skills buried behind keyword filters and credential bias",
-            "Endless interviews that test trivia, not delivery ability",
-            "No structured path to prove real-world competence",
-            "Portfolio projects that companies can't trust or compare",
-        ].map((item) => (<li key={item} className="flex gap-3 text-body text-neutral-dark">
-                    <span className="mt-2 h-1.5 w-1.5 rounded-full bg-primary shrink-0"/>
-                    <span>{item}</span>
-                  </li>))}
-              </ul>
-              <Link href="/developers" className="inline-flex items-center gap-1.5 mt-6 text-sm font-medium text-primary hover:underline">
-                Learn more for developers
-                <ArrowRight className="h-3.5 w-3.5"/>
-              </Link>
-            </motion.div>
-
-            <motion.div {...fadeUp} transition={{ ...fadeUp.transition, delay: 0.2 }} className="public-card public-card--teal p-7 lg:p-8">
-              <div className="flex items-center gap-3 mb-5">
-                <div className="public-card-icon">
-                  <Building2 className="h-5 w-5"/>
-                </div>
-                <h3 className="text-h2 text-navy">For Companies</h3>
-              </div>
-              <ul className="space-y-4">
-                {[
-            "Resume screening that misses capable talent",
-            "Technical interviews that don't predict on-the-job performance",
-            "High cost of mis-hires and lengthy hiring cycles",
-            "No unified view of candidate reliability and delivery history",
-        ].map((item) => (<li key={item} className="flex gap-3 text-body text-neutral-dark">
-                    <span className="mt-2 h-1.5 w-1.5 rounded-full bg-teal shrink-0"/>
-                    <span>{item}</span>
-                  </li>))}
-              </ul>
-              <Link href="/companies" className="inline-flex items-center gap-1.5 mt-6 text-sm font-medium text-teal hover:underline">
-                Learn more for companies
-                <ArrowRight className="h-3.5 w-3.5"/>
-              </Link>
-            </motion.div>
+      <section id="hiring-gap" className="hiring-gap" aria-labelledby="hiring-gap-title">
+        <div className="hiring-gap-grid mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="hiring-gap-copy">
+            <div className="hiring-gap-intro">
+              <h2 id="hiring-gap-title">The hiring gap is real</h2>
+              <p>A résumé gives you a snapshot. A real project shows how someone solves problems and delivers work.</p>
+            </div>
+            <div className="hiring-gap-paths">
+              <article>
+                <h3>For developers</h3>
+                <p>Show what you built, how you approached the problem, and what reviewers thought of the result.</p>
+                <Link href="/developers" className="hiring-gap-link focus-ring">
+                  Explore the developer path <ArrowRight size={16} aria-hidden="true"/>
+                </Link>
+              </article>
+              <article>
+                <h3>For companies</h3>
+                <p>Compare actual deliverables and see who met the brief and delivered on time.</p>
+                <Link href="/companies" className="hiring-gap-link focus-ring">
+                  Explore the company path <ArrowRight size={16} aria-hidden="true"/>
+                </Link>
+              </article>
+            </div>
           </div>
+          <HiringGapArtwork />
         </div>
       </section>
 
