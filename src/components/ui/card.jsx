@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 export function Card({ className, children, ...props }) {
-    return (<div className={cn("rounded-[10px] border border-border bg-white shadow-sm", className)} {...props}>
+    return (<div className={cn("rounded-xl border border-slate-200 bg-white shadow-sm", className)} {...props}>
       {children}
     </div>);
 }

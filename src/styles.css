@@ -2,16 +2,19 @@
 
 :root {
   --background: #ffffff;
-  --foreground: #0D1B3D;
-  --surface: #F5F7FA;
-  --muted: #6B7280;
-  --border: #E5E7EB;
+  --foreground: #0f172a;
+  --surface: #f8fafc;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --card: #ffffff;
   --primary: #2563EB;
   --primary-hover: #1D4ED8;
   --navy: #0D1B3D;
   --teal: #14B8A6;
-  --success: #22C55E;
-  --neutral-dark: #1F2937;
+  --success: #10B981;
+  --warning: #F59E0B;
+  --destructive: #EF4444;
+  --neutral-dark: #0f172a;
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
@@ -29,6 +32,7 @@
   --color-teal: var(--teal);
   --color-success: var(--success);
   --color-neutral-dark: var(--neutral-dark);
+  --color-card: var(--card);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --radius-sm: 6px;
@@ -45,8 +49,8 @@ html {
 }
 
 body {
-  background: var(--background);
-  color: var(--neutral-dark);
+  background: var(--surface);
+  color: var(--foreground);
   font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -77,6 +81,7 @@ body {
   font-size: 1.25rem;
   line-height: 1.4;
   font-weight: 600;
+  letter-spacing: -0.02em;
 }
 
 .text-h4 {
@@ -109,6 +114,10 @@ body {
 .text-caption {
   font-size: 0.75rem;
   line-height: 1.4;
+  color: var(--muted);
+}
+
+.text-muted {
   color: var(--muted);
 }
 
@@ -480,4 +489,13 @@ body {
     transform: scaleX(1);
     transition: none;
   }
+}
+
+/* Matches compare: keep row labels visible while scrolling on narrow viewports */
+.compare-table-scroll .compare-table-sticky {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--background);
+  box-shadow: 4px 0 8px -6px rgba(13, 27, 61, 0.12);
 }

@@ -19,6 +19,6 @@ export function CompanyMemberDashboard() {
   ];
   return <><PageHeader title={`Welcome, ${user.firstName}`} description={`You are signed in to ${user.company.name} as ${user.companyAccess.role}.`} />
     <div className="grid gap-5 md:grid-cols-3">{items.map(({ title, text, href, icon: Icon }) => <Card key={href}><CardContent className="pt-6"><Icon className="mb-4 h-7 w-7 text-primary" /><h2 className="text-h3">{title}</h2><p className="my-4 text-sm text-muted">{text}</p><Button variant="secondary" asChild><Link href={href}>Open <ArrowRight className="h-4 w-4" /></Link></Button></CardContent></Card>)}</div>
-    <p className="mt-6 text-sm text-muted">Project and hiring screens currently use demonstration data. Your company membership and role restrictions are saved and enforced.</p>
+    <p className="mt-6 text-body-sm text-slate-500">Your company membership and role restrictions are enforced on every screen.</p>
   </>;
 }

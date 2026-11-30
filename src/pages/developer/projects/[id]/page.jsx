@@ -11,10 +11,11 @@ import { ProgressBar } from "@/components/ui/progress";
 import { allDeveloperProjects, customerSupportProject, projectMilestones, developerProjectSubmissions, projectFeedback, projectActivity, ahmadAli, } from "@/lib/mock-data";
 import { PaidProjectGuard, ProjectFinancialSummary } from "@/components/shared/financial-summary";
 import { assignmentDisplayStatus, getAssignmentForDeveloper } from "@/lib/assignments";
-import { isAssignmentId, ProjectAssignment } from "@/components/developer/project-assignment";
+import { ProjectAssignment } from "@/components/developer/project-assignment";
+import { developerAssignmentRoute } from "@/components/company/demo-route";
 const TABS = ["overview", "requirements", "milestones", "submissions", "feedback", "evaluation", "activity"];
 export default function ProjectWorkspacePage({ params, }) {
-    return isAssignmentId(params.id) ? <ProjectAssignment key={params.id} id={params.id}/> : <DemoWorkspace params={params}/>;
+    return developerAssignmentRoute(params.id, <ProjectAssignment key={params.id} id={params.id}/>);
 }
 function DemoWorkspace({ params }) {
     const { id } = params;

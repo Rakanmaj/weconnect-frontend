@@ -59,6 +59,7 @@ const statusColors = {
     Earned: "bg-teal/10 text-teal border-teal/20",
     Upcoming: "bg-amber-50 text-amber-700 border-amber-100",
     Scheduled: "bg-blue-50 text-primary border-blue-100",
+    Sent: "bg-sky-50 text-sky-800 border-sky-200",
 };
 export function StatusBadge({ status, className }) {
     return (<span className={cn("inline-flex items-center rounded-[6px] border px-2 py-0.5 text-xs font-medium whitespace-nowrap", statusColors[status] || "bg-surface text-neutral-dark border-border", className)}>
