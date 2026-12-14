@@ -23,10 +23,17 @@ const badgeRequirements = {
 
 function BadgeRequirements({ eligibility }) {
   if (!eligibility) return null;
+  const thresholds = eligibility.thresholds;
+  const labels = thresholds ? { ...badgeRequirements,
+    internalProjects: 'At least ' + thresholds.internalProjects + ' completed internal projects',
+    companyEvaluations: 'At least ' + thresholds.companyEvaluations + ' company evaluations',
+    reliability: 'At least ' + thresholds.reliability + '% reliability',
+    projectPerformance: 'At least ' + thresholds.projectPerformance + '% average project performance',
+  } : badgeRequirements;
   return <div>
     <h3 className="font-semibold">WeConnect Verified requirements</h3>
     <ul className="mt-2 space-y-1 text-body-sm">
-      {Object.entries(badgeRequirements).map(([key, label]) => (
+      {Object.entries(labels).map(([key, label]) => (
         <li key={key}>{eligibility.checks[key] ? "Met" : "Pending"} · {label}</li>
       ))}
     </ul>

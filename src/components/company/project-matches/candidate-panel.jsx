@@ -75,7 +75,7 @@ function DimensionBlock({ dimensions }) {
   );
 }
 
-function CandidateActions({ manage, match, project, busy, permissions, salary, onInvite, onEliminate, onHire, className }) {
+function CandidateActions({ manage, match, project, busy, permissions, onInvite, onEliminate, className }) {
   const nodes = [];
   if (manage && match.status === "proposed" && project.status !== "closed") {
     nodes.push(
@@ -93,14 +93,8 @@ function CandidateActions({ manage, match, project, busy, permissions, salary, o
   }
   if (permissions?.includes("hiring:manage") && ["accepted", "selected"].includes(match.status)) {
     nodes.push(
-      <Button
-        key="hire"
-        size="sm"
-        disabled={busy || salary === "" || Number(salary) < 0}
-        className="min-h-11 w-full sm:w-auto"
-        onClick={onHire}
-      >
-        Record hire
+      <Button key="hire" size="sm" variant="secondary" asChild>
+        <Link href="/company/hiring">Open hiring pipeline</Link>
       </Button>,
     );
   }
@@ -114,10 +108,10 @@ export function CandidatePanel({
   busy,
   onInvite,
   onEliminate,
-  onHire,
+
   project,
   permissions,
-  salary,
+
   projectId,
 }) {
   const evidence = parseCandidateEvidence(match);
@@ -170,10 +164,10 @@ export function CandidatePanel({
               project={project}
               busy={busy}
               permissions={permissions}
-              salary={salary}
+
               onInvite={onInvite}
               onEliminate={onEliminate}
-              onHire={onHire}
+
             />
           </div>
         </div>
@@ -186,10 +180,10 @@ export function CandidatePanel({
         project={project}
         busy={busy}
         permissions={permissions}
-        salary={salary}
+
         onInvite={onInvite}
         onEliminate={onEliminate}
-        onHire={onHire}
+
       />
 
       <div className="p-4 sm:p-5 space-y-6 bg-white">

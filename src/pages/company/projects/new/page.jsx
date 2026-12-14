@@ -12,6 +12,7 @@ import { formatCurrency, isPaidProjectType, CAREER_PATHS } from "@/lib/platform-
 import { api, useResource } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { LoadingProfile } from "@/components/account/profile-tools";
+import { BriefAnalysis } from "@/components/company/brief-analysis";
 const STEPS = [
     "Project type",
     "Role & skills",
@@ -56,6 +57,18 @@ function WizardContent({ initial }) {
     const goToStep = (s) => router.push(wizardUrl(s));
     const publishable = title.trim().length >= 3 && description.trim() && skills.trim() && functional.trim();
     const verified = user?.verificationStatus === "verified";
+    const analysisDraft = {
+        title, description, careerPath: role, skills, functional, technical, technologies, difficulty,
+        durationWeeks: Number(duration) || null, weeklyHours: Number(workload) || null,
+    };
+
+    function applySuggestions(suggestion) {
+        const setters = { careerPath: setRole, skills: setSkills, functional: setFunctional,
+            technical: setTechnical, difficulty: setDifficulty, weeklyHours: setWorkload };
+        for (const [field, value] of Object.entries(suggestion)) setters[field](value);
+        setError("");
+        setNotice("Suggestions applied. Use Back to edit, or save the updated draft.");
+    }
 
     async function save(publish = false) {
         setBusy(true);
@@ -92,7 +105,7 @@ function WizardContent({ initial }) {
 
       <Card className="max-w-2xl">
         <CardContent className="pt-6">
-          {error && <p className="mb-4 text-sm text-red-700">{error}</p>}
+          {error && <p className="mb-4 text-sm text-red-700" role="alert">{error}</p>}
           {notice && <p className="mb-4 text-sm text-teal" role="status">{notice}</p>}
           <fieldset disabled={busy}>
           {step === 1 && (<div className="space-y-3">
@@ -194,8 +207,10 @@ function WizardContent({ initial }) {
                 <div className="flex justify-between"><dt className="text-muted">Role</dt><dd className="text-foreground">{role}</dd></div>
                 <div className="flex justify-between"><dt className="text-muted">Duration</dt><dd className="text-foreground">{duration} weeks</dd></div>
                 <div className="flex justify-between"><dt className="text-muted">Difficulty</dt><dd className="text-foreground">{difficulty}</dd></div>
+                <div className="flex justify-between"><dt className="text-muted">Weekly hours</dt><dd className="text-foreground">{workload}</dd></div>
                 {isPaidProjectType(projectType) && (<div className="flex justify-between"><dt className="text-muted">Budget</dt><dd className="text-foreground">{formatCurrency(financials.budget)}</dd></div>)}
               </dl>
+              {verified && <BriefAnalysis key={JSON.stringify(analysisDraft)} draft={analysisDraft} onApply={applySuggestions}/>}
             </div>)}
 
           {step === 10 && (<div className="space-y-4">

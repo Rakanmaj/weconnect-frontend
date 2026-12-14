@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { api } from "@/lib/api";
 import Link from "@/router";
 import { Mail, MapPin, Phone } from "lucide-react";
 import { PublicLayout } from "@/components/layout/public-layout";
@@ -8,10 +9,22 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { PageHeader } from "@/components/public/page-header";
 export default function ContactPage() {
-    const [submitted, setSubmitted] = useState(false);
-    function handleSubmit(e) {
-        e.preventDefault();
-        setSubmitted(true);
+    const [submitted, setSubmitted] = useState("");
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState("");
+    async function handleSubmit(event) {
+        event.preventDefault();
+        const { firstName, lastName, email, subject, message } = Object.fromEntries(new FormData(event.currentTarget));
+        setBusy(true);
+        setError("");
+        try {
+            const receipt = await api("/contact", { method: "POST", body: { name: `${firstName} ${lastName}`, email, subject, message } });
+            setSubmitted(receipt.reference);
+        } catch (failure) {
+            setError(failure.message);
+        } finally {
+            setBusy(false);
+        }
     }
     return (<PublicLayout>
       <section className="py-16 lg:py-24 border-b border-border">
@@ -72,7 +85,8 @@ export default function ContactPage() {
                   <div className="h-12 w-12 rounded-full bg-teal/10 flex items-center justify-center mx-auto mb-4">
                     <Mail className="h-6 w-6 text-teal"/>
                   </div>
-                  <h3 className="text-h3 text-navy">Message sent</h3>
+                  <h3 className="text-h3 text-navy">Message received</h3>
+                  <p className="mt-2 break-all text-sm text-muted" role="status">Reference {submitted}</p>
                   <p className="mt-2 text-body-sm text-muted">
                     Thanks for reaching out. We&apos;ll get back to you within 1–2 business
                     days.
@@ -114,10 +128,11 @@ export default function ContactPage() {
                     <Label htmlFor="message" required>
                       Message
                     </Label>
-                    <Textarea id="message" name="message" required placeholder="Tell us about your needs..." rows={5}/>
+                    <Textarea id="message" name="message" required minLength={10} maxLength={4000} placeholder="Tell us about your needs..." rows={5}/>
                   </div>
 
-                  <Button type="submit" size="lg" className="w-full sm:w-auto">
+                  {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+                  <Button type="submit" size="lg" className="w-full sm:w-auto" disabled={busy}>
                     Send message
                   </Button>
                 </form>)}
