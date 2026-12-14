@@ -8,7 +8,7 @@ export function companyPermissionForPath(path) {
   if (path.startsWith('/company/projects')) return 'projects:view';
   if (path.startsWith('/company/talent')) return 'talent:view';
   if (/^\/company\/(hiring|interviews|offers)(\/|$)/.test(path)) return 'hiring:manage';
-  if (path === '/company/evaluations') return 'evaluations:manage';
+  if (path === '/company/evaluations' || path === '/company/disputes') return 'evaluations:manage';
   if (['/company/profile', '/company/verification'].includes(path)) return 'company:manage';
   if (path === '/company/team') return 'team:view';
   if (path === '/company/payments') return 'finance:view';

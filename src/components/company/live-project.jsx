@@ -1,6 +1,6 @@
 import { useState } from "react";
 import Link, { useRouter } from "@/router";
-import { Briefcase, ShoppingCart, UserPlus, XCircle } from "lucide-react";
+import { UserPlus } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MatchingOverview } from "@/components/company/project-matches/matching-overview";
 import { CandidatePanel } from "@/components/company/project-matches/candidate-panel";
@@ -11,9 +11,7 @@ import { ProjectTabs } from "@/components/company/project-tabs";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { ProgressBar } from "@/components/ui/progress";
-import { Avatar } from "@/components/ui/avatar";
 import { api, useResource } from "@/lib/api";
 import { AuthError, useAuth } from "@/lib/auth";
 import { canUseCompanyPath } from "@/lib/company-access";
@@ -86,7 +84,6 @@ export function ProjectMatches({ id }) {
   const resource = useResource(`/company/projects/${id}`);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [salary, setSalary] = useState("");
   const [view, setView] = useState("candidates");
   if (!resource.data) return <LoadingProfile error={resource.error}/>;
   const { project, matches, lastMatchRun } = resource.data;
@@ -133,8 +130,6 @@ export function ProjectMatches({ id }) {
       </div>
     )}
 
-    {permissions.includes("hiring:manage") && matches.some(match => ["accepted", "selected"].includes(match.status)) && project.status !== "closed" &&
-      <label className="mb-6 block max-w-xs text-sm">First salary for hire record<Input type="number" min={0} value={salary} onChange={event => setSalary(event.target.value)}/></label>}
 
     {!matches.length && project.status !== "draft" && (
       <p className="text-body-sm text-muted mb-6">No ranked matches yet. Run matching when the project is published.</p>
@@ -156,12 +151,12 @@ export function ProjectMatches({ id }) {
               manage={manage}
               busy={busy}
               permissions={permissions}
-              salary={salary}
+
               onInvite={ids => run("/invites", { assignmentIds: ids })}
               onEliminate={() => {
                 if (window.confirm(`End this assignment for ${projectPerson(match)}?`)) run(`/assignments/${match.id}/eliminate`, {});
               }}
-              onHire={() => run("/hires", { developerId: match.developer_id, salary: Number(salary) })}
+
             />
           ))}
           {topCandidates.length < 4 && (
@@ -263,184 +258,31 @@ export function LiveProjectAnalysis({ id }) {
   );
 }
 
-const decisions = [
-  {
-    id: "hire",
-    title: "Hire developer",
-    description: "Record a hire and close the project. This uses the project hires API.",
-    icon: UserPlus,
-    color: "border-teal bg-teal/5",
-  },
-  {
-    id: "buy",
-    title: "Buy project",
-    description: "Purchase a completed submission. Payment is not available through the project API yet.",
-    icon: ShoppingCart,
-    color: "border-primary bg-blue-50",
-  },
-  {
-    id: "close",
-    title: "Close without purchase",
-    description: "The backend does not expose a standalone close endpoint. Hiring closes the project automatically.",
-    icon: XCircle,
-    color: "border-border",
-  },
-];
-
 export function LiveProjectDecision({ id }) {
   const { user } = useAuth();
-  const resource = useResource(`/company/projects/${id}`);
-  const delivery = useResource(`/company/projects/${id}/delivery`);
-  const [selected, setSelected] = useState("hire");
-  const [developerId, setDeveloperId] = useState("");
-  const [salary, setSalary] = useState("");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  if (!resource.data) return <LoadingProfile error={resource.error || delivery.error}/>;
+  const resource = useResource("/company/projects/" + id);
+  const delivery = useResource("/company/projects/" + id + "/delivery");
+  if (!resource.data) return <LoadingProfile error={resource.error}/>;
   const { project, matches, hires } = resource.data;
-  const canPurchase = canUseCompanyPath(user, "/company/payments");
-  const canHire = canUseCompanyPath(user, `/company/projects/${id}/decision`);
-  const accepted = matches.filter((match) => ["accepted", "selected", "hired"].includes(match.status));
-  const completed = (delivery.data?.evaluations || []).filter((entry) => entry.outcome === "completed");
-  const selectedDecision = decisions.find((entry) => entry.id === selected);
-
-  async function recordHire() {
-    if (!developerId || salary === "" || Number(salary) < 0) return;
-    setBusy(true);
-    setError("");
-    try {
-      const updated = await api(`/company/projects/${id}/hires`, {
-        method: "POST",
-        body: { developerId, salary: Number(salary) },
-      });
-      resource.setData(updated);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <>
-      <ProjectTabs live projectId={id} projectTitle={project.title}/>
-      <AuthError message={error}/>
-      <div className="mb-8 grid gap-4 lg:grid-cols-3">
-        {decisions
-          .filter((dec) => dec.id === "hire" || (dec.id === "buy" && canPurchase) || dec.id === "close")
-          .map((dec) => {
-            const Icon = dec.icon;
-            return (
-              <button
-                key={dec.id}
-                type="button"
-                onClick={() => setSelected(dec.id)}
-                className={`rounded-[10px] border p-6 text-left transition-all ${selected === dec.id ? dec.color + " ring-2 ring-primary/20" : "border-border hover:bg-surface"}`}
-              >
-                <Icon className="mb-3 h-6 w-6 text-foreground"/>
-                <p className="text-h4 text-foreground">{dec.title}</p>
-                <p className="mt-2 text-body-sm text-muted">{dec.description}</p>
-              </button>
-            );
-          })}
-      </div>
-
-      {selected === "hire" && (
-        <Card className="mb-6">
-          <CardContent className="space-y-4 pt-6">
-            <p className="text-label text-foreground">Select a developer who accepted this project</p>
-            {!accepted.length && <p className="text-body-sm text-muted">No accepted developers yet.</p>}
-            <div className="grid gap-3 sm:grid-cols-2">
-              {accepted.map((match) => (
-                <button
-                  key={match.id}
-                  type="button"
-                  onClick={() => setDeveloperId(match.developer_id)}
-                  className={`flex items-center gap-3 rounded-[8px] border p-3 text-left ${developerId === match.developer_id ? "border-primary bg-blue-50" : "border-border"}`}
-                >
-                  <Avatar name={projectPerson(match)}/>
-                  <div>
-                    <p className="text-label text-foreground">{projectPerson(match)}</p>
-                    <p className="text-caption">{match.total_score}% match · {match.status}</p>
-                  </div>
-                </button>
-              ))}
-            </div>
-            {canHire && project.status !== "closed" && (
-              <label className="block max-w-xs text-sm">
-                First salary (JOD)
-                <Input type="number" min={0} className="mt-1" value={salary} onChange={(event) => setSalary(event.target.value)}/>
-              </label>
-            )}
-            {hires?.length > 0 && (
-              <p className="text-body-sm text-teal">Hire recorded for this project. Status: {project.status}.</p>
-            )}
-            {canHire && project.status !== "closed" && (
-              <Button disabled={busy || !developerId || salary === ""} onClick={recordHire}>
-                <Briefcase className="h-4 w-4"/>
-                Confirm hire
-              </Button>
-            )}
-          </CardContent>
-        </Card>
-      )}
-
-      {selected === "buy" && isPaidProjectType(project.project_type) && (
-        <Card className="mb-6">
-          <CardContent className="pt-6 space-y-3">
-            <p className="text-label text-foreground">Completed evaluations</p>
-            {!completed.length ? (
-              <p className="text-body-sm text-muted">
-                No developer has a completed evaluation yet. Publish an evaluation on the Evaluation tab first.
-              </p>
-            ) : (
-              <ul className="space-y-2 text-body-sm">
-                {completed.map((entry) => {
-                  const person = accepted.find((match) => match.id === entry.match_id);
-                  return (
-                    <li key={entry.match_id}>
-                      {person ? projectPerson(person) : "Developer"} · {entry.score}% · completed
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-            <p className="text-body-sm text-muted">
-              Project purchase and payment capture are not implemented on{" "}
-              <code className="text-xs">/api/company/projects</code>. Use finance workflows separately when available.
-            </p>
-            {project.budget != null && (
-              <p className="text-caption">Listed budget: {formatCurrency(Number(project.budget))}</p>
-            )}
-          </CardContent>
-        </Card>
-      )}
-
-      {selected === "close" && (
-        <Card className="mb-6">
-          <CardContent className="space-y-3 pt-6 text-body-sm text-muted">
-            <p>
-              Closing a project without hire or purchase is not exposed as an API action. Recording a hire sets the
-              project status to <strong>closed</strong>. To end delivery without hiring, contact your administrator or
-              wait for future close-project support.
-            </p>
-            {project.status === "closed" && <p className="text-teal">This project is already closed.</p>}
-          </CardContent>
-        </Card>
-      )}
-
-      {selectedDecision && (
-        <p className="mb-4 text-caption text-muted">Selected: {selectedDecision.title}</p>
-      )}
-
-      <div className="flex gap-3">
-        <Link href={`/company/projects/${id}`}>
-          <Button variant="secondary">Back to project</Button>
-        </Link>
-        <Link href="/company/offers">
-          <Button variant="secondary">Continue to offers</Button>
-        </Link>
-      </div>
-    </>
-  );
+  const completed = (delivery.data?.evaluations || []).filter(item => item.outcome === "completed");
+  return <>
+    <ProjectTabs live projectId={id} projectTitle={project.title}/>
+    <div className="grid gap-4 md:grid-cols-2">
+      <Card><CardContent className="space-y-3 pt-6">
+        <h2 className="text-h3">Hiring decision</h2>
+        {hires.length > 0 && <p className="text-sm">{hires.length} recorded hire{hires.length === 1 ? "" : "s"}.</p>}
+        <Button asChild variant="secondary"><Link href="/company/hiring">Open hiring pipeline</Link></Button>
+      </CardContent></Card>
+      {isPaidProjectType(project.project_type) && canUseCompanyPath(user,"/company/payments") &&
+        <Card><CardContent className="space-y-3 pt-6">
+          <h2 className="text-h3">Purchase a completed submission</h2>
+          {!completed.length && <p className="text-sm text-muted">Publish a completed evaluation to make the assignment available for invoicing.</p>}
+          <ul className="list-inside list-disc text-sm">{completed.map(item => {
+            const candidate = matches.find(match => match.id === item.match_id);
+            return <li key={item.match_id}>{candidate ? projectPerson(candidate) : "Developer"} · {item.score}%</li>;
+          })}</ul>
+          <Button asChild variant="secondary"><Link href="/company/payments">Open manual finance</Link></Button>
+        </CardContent></Card>}
+    </div>
+  </>;
 }

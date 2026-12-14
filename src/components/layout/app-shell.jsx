@@ -152,7 +152,6 @@ export function AppShell({ children, navItems, user, portal }) {
             </button>
             <Link href={`/${portal}/notifications`} className="relative flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-border/50 text-muted transition-all hover:bg-muted/40 hover:text-foreground" aria-label="Notifications">
               <BellRing className="h-[18px] w-[18px]"/>
-              <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-primary"/>
             </Link>
             <DropdownMenu>
               <DropdownMenuTrigger className="flex min-h-11 items-center gap-2 rounded-lg border border-border/50 px-2 hover:bg-muted/40 outline-none focus-visible:ring-2 focus-visible:ring-primary">

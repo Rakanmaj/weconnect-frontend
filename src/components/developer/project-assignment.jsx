@@ -117,12 +117,12 @@ export function ProjectAssignment({ id }) {
     <h2 className="text-h3">{accepted ? `Milestones · ${checked}/${phases.length} checked` : "Milestones"}</h2>
     {phases.map(phase => accepted
       ? <Milestone key={`${phase.id}:${phase.revision ?? 0}`} assignment={item.id} phase={phase}
-          files={files.filter(file => file.milestone_id === phase.id)} open={open} reload={resource.reload}/>
+          files={files.filter(file => file.milestone_id === phase.id)} open={open} paid={item.project_type === "paid"} reload={resource.reload}/>
       : <Card key={phase.id}><CardContent className="pt-6"><p className="break-words">{phase.position}. {phase.description || phase.title}</p></CardContent></Card>)}
   </div>;
 }
 
-function Milestone({ assignment, phase, files, open, reload }) {
+function Milestone({ assignment, phase, files, open, paid, reload }) {
   const [draft, setDraft] = useState({
     revision: phase.revision ?? 0,
     checked: phase.checked ?? false,
@@ -183,8 +183,8 @@ function Milestone({ assignment, phase, files, open, reload }) {
         <label className="text-sm">Demo URL<Input type="url" {...field("demoUrl")}/></label>
         <label className="text-sm">Private repository URL<Input type="url" {...field("repositoryUrl")}/></label>
       </div>
-      {writable && <label className="block text-sm">Evidence file (PDF, PNG or JPEG, up to 10 MB)
-        <input type="file" className="mt-1 block max-w-full text-sm" accept="application/pdf,image/png,image/jpeg" onChange={upload}/>
+      {writable && <label className="block text-sm">{paid ? "Evidence or private source ZIP (PDF, PNG, JPEG, ZIP, up to 10 MB)" : "Evidence file (PDF, PNG or JPEG, up to 10 MB)"}
+        <input type="file" className="mt-1 block max-w-full text-sm" accept={paid ? "application/pdf,image/png,image/jpeg,.zip" : "application/pdf,image/png,image/jpeg"} onChange={upload}/>
       </label>}
       {files.map(file => <div className="flex flex-wrap items-center gap-2 text-sm" key={file.id}>
         <a className="break-all text-primary underline" href={`/api/engagements/${assignment}/files/${file.id}`}>{file.original_name}</a>

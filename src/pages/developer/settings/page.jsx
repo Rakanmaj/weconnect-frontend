@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/developer/card";
 import { useAuth } from "@/lib/auth";
+import { NotificationSettings } from "@/components/workflows/operations";
 const TABS = ["account", "security", "notifications", "privacy", "availability"];
 export default function SettingsPage() {
     const searchParams = useSearchParams();
@@ -63,26 +64,7 @@ export default function SettingsPage() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="notifications">
-          <Card>
-            <p className="text-body-sm text-muted mb-4">Choose what notifications you receive.</p>
-            {[
-            { label: "Project invitations", desc: "When a company invites you to a project", on: true },
-            { label: "Challenge results", desc: "When you pass or fail a skill challenge", on: true },
-            { label: "Company feedback", desc: "When a company submits an evaluation", on: true },
-            { label: "Interview requests", desc: "When a company requests an interview", on: true },
-            { label: "Career offers", desc: "When you receive a job offer", on: true },
-            { label: "Platform updates", desc: "News and feature announcements", on: false },
-        ].map((n) => (<label key={n.label} className="flex items-start gap-3 py-3 border-b border-border last:border-0 cursor-pointer">
-                <input type="checkbox" defaultChecked={n.on} className="mt-1 rounded"/>
-                <div className="min-w-0">
-                  <p className="text-sm font-medium">{n.label}</p>
-                  <p className="text-caption">{n.desc}</p>
-                </div>
-              </label>))}
-            <Button className="mt-4">Save Preferences</Button>
-          </Card>
-        </TabsContent>
+        <TabsContent value="notifications"><Card><NotificationSettings/></Card></TabsContent>
 
         <TabsContent value="privacy">
           <Card>

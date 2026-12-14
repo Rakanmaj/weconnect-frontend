@@ -23,6 +23,7 @@ export default function CompanyDashboardPage() {
   const projects = useResource("/company/projects");
   const hires = useResource("/company/projects/hires");
   const pool = useCompanyMatchPool();
+  const hiring = useResource("/company/hiring");
 
   const activeProjects = useMemo(
     () =>
@@ -37,14 +38,20 @@ export default function CompanyDashboardPage() {
     [pool.matches],
   );
 
-  const funnel = useMemo(
-    () =>
-      FUNNEL_STAGES.map(stage => ({
-        stage,
-        count: pool.pipeline.filter(c => c.stage === stage).length,
-      })).filter(row => row.count > 0),
-    [pool.pipeline],
-  );
+  const funnel = useMemo(() => {
+    if (!hiring.data) return [];
+    const {candidates,interviews,offers} = hiring.data;
+    const totals = Object.fromEntries(FUNNEL_STAGES.map(stage => [stage,0]));
+    for (const row of candidates) {
+      if (row.status === "rejected") continue;
+      if (row.status === "hired") totals.Hired++;
+      else if (offers.some(offer => offer.candidate_id === row.id && ["sent","accepted"].includes(offer.status))) totals.Offer++;
+      else if (interviews.some(interview => interview.candidate_id === row.id && ["confirmed","completed"].includes(interview.status))) totals["Interview Scheduled"]++;
+      else if (interviews.some(interview => interview.candidate_id === row.id && ["requested","reschedule-requested"].includes(interview.status))) totals["Interview Requested"]++;
+      else totals.Recommended++;
+    }
+    return FUNNEL_STAGES.map(stage => ({stage,count:totals[stage]})).filter(row => row.count > 0);
+  }, [hiring.data]);
 
   const totalFees = (hires.data?.items ?? []).reduce((s, h) => s + (Number(h.fee_amount) || 0), 0);
 
@@ -67,14 +74,14 @@ export default function CompanyDashboardPage() {
           </Link>
         }
       />
-      <AuthError message={projects.error || hires.error} />
+      <AuthError message={projects.error || hires.error || hiring.error} />
 
       <div className="mb-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Active projects" value={activeProjects.length} icon={Briefcase} accent="primary" change={`${projects.data?.items?.length ?? 0} total`} />
         <StatCard label="Developers working" value={working.length} icon={Users} accent="teal" change="Accepted on projects" />
-        <StatCard label="Pipeline candidates" value={pool.pipeline.length} icon={Sparkles} accent="navy" change="From live matches" />
+        <StatCard label="Pipeline candidates" value={hiring.data?.candidates.length ?? 0} icon={Sparkles} accent="navy" change="From the hiring pipeline" />
         <StatCard
-          label="Hire fees paid"
+          label="Recorded hire fees"
           value={`$${totalFees.toLocaleString()}`}
           icon={CreditCard}
           accent="success"
@@ -196,7 +203,7 @@ export default function CompanyDashboardPage() {
               <EmptyState
                 icon={BarChart3}
                 title="No funnel data yet"
-                description="Invite developers and move them through your pipeline to see stage counts here."
+                description="Shortlist candidates and schedule interviews to see the active hiring stages."
                 action={
                   <Button asChild variant="secondary" size="sm">
                     <Link href="/company/hiring">Open hiring</Link>

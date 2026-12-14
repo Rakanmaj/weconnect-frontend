@@ -4,6 +4,7 @@ import { DataCard } from "@/components/ui/data-card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { FilterSelect } from "@/components/ui/filter-select";
+import { NotificationSettings } from "@/components/workflows/operations";
 
 export default function CompanySettingsPage() {
   return (
@@ -14,22 +15,9 @@ export default function CompanySettingsPage() {
         <DataCard>
           <SectionHeader
             title="Notifications"
-            description="Choose which events send email to your team."
+            description="Manage your email preference for workflow updates."
           />
-          {[
-            "New project submissions",
-            "Interview responses",
-            "Evaluation reminders",
-            "Payment confirmations",
-          ].map(item => (
-            <label
-              key={item}
-              className="flex min-h-11 items-center justify-between border-b border-slate-100 py-3 last:border-0"
-            >
-              <span className="text-body-sm text-slate-900">{item}</span>
-              <input type="checkbox" defaultChecked className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary" />
-            </label>
-          ))}
+          <NotificationSettings/>
         </DataCard>
 
         <DataCard>
