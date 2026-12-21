@@ -1,8 +1,10 @@
 import { useState } from "react";
-import Link from "@/router";
+import Link, { useSearchParams } from "@/router";
 import { PageHeader } from "@/components/ui/common";
 import { api, useResource } from "@/lib/api";
 import { Button,DataCard,Feedback,Field,RecordGrid,date,display,formValues,money,useWorkflow } from "./shared";
+import { ActionMarker } from "@/components/layout/action-indicators";
+import { HiringOfferForm } from "./hiring-offer-form";
 
 const statusText="text-sm capitalize text-muted";
 const formClass="grid gap-3 rounded-lg border border-border p-4 sm:grid-cols-2";
@@ -101,8 +103,8 @@ function InterviewForm({path,work,item}) {
 function Interview({item,path,role,work,closed}) {
   const replyPath=path+"/"+item.id;
   const mutable=["requested","confirmed","reschedule-requested"].includes(item.status)&&!closed;
-  return <div className="space-y-2 border-t border-border pt-3">
-    <p className="font-medium">{date(item.begins_at)}</p>
+  return <div id={"interview-"+item.id} className="space-y-2 border-t border-border pt-3 scroll-mt-20">
+    <p className="flex items-center gap-2 font-medium">{date(item.begins_at)}<ActionMarker actionKey={"interview:"+item.id}/></p>
     <p className={statusText}>{display(item.status)}</p>
     <p className="break-words text-sm">{item.meeting}</p>
     {item.reply&&<p className="break-words text-sm text-muted">{item.reply}</p>}
@@ -129,21 +131,6 @@ function Interview({item,path,role,work,closed}) {
   </div>;
 }
 
-function OfferForm({path,work}) {
-  return <form className={formClass} onSubmit={event=>{
-    const fields=formValues(event);
-    return work.run(path,"POST",{position:fields.position,salary:Number(fields.salary),currency:fields.currency,
-      expiresAt:new Date(fields.expiresAt).toISOString(),terms:fields.terms},"Offer sent.");
-  }}>
-    <Field label="Position" name="position" required maxLength={150}/>
-    <Field label="Salary" name="salary" type="number" min="0.01" max="10000000" step="0.01" required/>
-    <Field label="Currency" name="currency" options={["JOD","USD","EUR"]}/>
-    <Field label="Offer expiry" name="expiresAt" type="datetime-local" required/>
-    <Field label="Offer terms" name="terms" multiline required minLength={3} maxLength={4000}/>
-    <div><Button type="submit" size="sm" disabled={work.busy}>Send offer</Button></div>
-  </form>;
-}
-
 function CandidateCard({row,interviews,offers,work,role,view}) {
   const base="/"+role+"/hiring/"+row.id;
   const closed=row.status!=="shortlisted"||row.project_status==="closed";
@@ -163,12 +150,16 @@ function CandidateCard({row,interviews,offers,work,role,view}) {
     {view!=="interviews"&&<>
       <h3 className="font-semibold">Offers</h3>
       {offers.length===0&&<p className={statusText}>No offers yet.</p>}
-      {offers.map(offer=><div key={offer.id} className="space-y-2 border-t border-border pt-3">
-        <p className="font-medium">{offer.position} · {money(offer.salary,offer.currency)}</p>
+      {offers.map(offer=><div key={offer.id} id={"offer-"+offer.id} className="space-y-2 border-t border-border pt-3 scroll-mt-20">
+        <p className="flex items-center gap-2 font-medium">{offer.position} · {money(offer.salary,offer.currency)}<ActionMarker actionKey={"offer:"+offer.id}/></p>
         <p className={statusText}>{display(offer.status)} · Expires {date(offer.expires_at)}</p>
+        {offer.replaces_project_purchase && <p className="rounded-md bg-surface p-3 text-sm">
+          {role === "developer" ? "This job offer is an alternative to the company purchasing your project submission."
+            : "This offer is an alternative to purchasing the paid project submission."}
+        </p>}
         <p className="whitespace-pre-wrap break-words text-sm">{offer.terms}</p>
         {role==="developer"&&!closed&&offer.status==="sent"&&<div className="flex flex-wrap gap-2">
-          <Button type="button" size="sm" disabled={work.busy} onClick={()=>work.run(base+"/offers/"+offer.id+"/reply","POST",{action:"accepted"})}>Accept offer</Button>
+          <Button type="button" size="sm" disabled={work.busy} onClick={()=>work.run(base+"/offers/"+offer.id+"/reply","POST",{action:"accepted"})}>{offer.replaces_project_purchase ? "Accept hiring offer instead" : "Accept offer"}</Button>
           <Button type="button" size="sm" variant="secondary" disabled={work.busy} onClick={()=>work.run(base+"/offers/"+offer.id+"/reply","POST",{action:"rejected"})}>Reject offer</Button>
         </div>}
         {role==="company"&&!closed&&offer.status==="sent"&&<Button type="button" size="sm" variant="secondary" disabled={work.busy}
@@ -176,7 +167,10 @@ function CandidateCard({row,interviews,offers,work,role,view}) {
         {role==="company"&&!closed&&offer.status==="accepted"&&<Button type="button" size="sm" disabled={work.busy}
           onClick={()=>work.run(base+"/hire","POST",{offerId:offer.id},"Hire recorded.")}>Record hire</Button>}
       </div>)}
-      {role==="company"&&!closed&&interviewed&&!offerOpen&&<OfferForm path={base+"/offers"} work={work}/>}
+      {role==="company"&&!closed&&interviewed&&!offerOpen&&<div id={"offer-form-"+row.id} className="space-y-2 scroll-mt-20">
+        <p className="flex items-center gap-2 text-sm font-medium">Prepare offer<ActionMarker actionKey={"offer-ready:"+row.id}/></p>
+        <HiringOfferForm busy={work.busy} onSend={body => work.run(base+"/offers","POST",body,"Offer sent.")}/>
+      </div>}
     </>}
     {role==="company"&&view==="all"&&!closed&&!offers.some(offer=>offer.status==="accepted")&&
       <Button type="button" size="sm" variant="secondary" disabled={work.busy}
@@ -186,13 +180,17 @@ function CandidateCard({row,interviews,offers,work,role,view}) {
 
 export function HiringPage({role,view="all"}) {
   const work=useWorkflow("/"+role+"/hiring");
+  const targetId=useSearchParams().get("candidate");
+  const target=view==="offers" && work.data?.candidates.find(row => row.id===targetId);
+  const candidates=target ? [target] : work.data?.candidates;
   const title={all:role==="developer"?"Career":"Hiring pipeline",interviews:"Interviews",offers:"Offers"}[view];
   return <section className="space-y-5">
     <PageHeader title={title} description={role==="developer"?"Respond to interviews and offers.":"Track shortlists, interview replies, and offers."}/>
     {role==="developer"&&<Link href="/developer/career-path" className="text-primary underline">Career path</Link>}
     <Feedback work={work}/>
     {role==="company"&&view==="all"&&<Shortlist work={work}/>}
-    {work.data&&<RecordGrid empty="No hiring candidates yet.">{work.data.candidates.map(row=><CandidateCard key={row.id}
+    {target&&role==="company"&&<Link href="/company/offers" className="text-primary underline">All offers</Link>}
+    {work.data&&<RecordGrid empty="No hiring candidates yet.">{candidates.map(row=><CandidateCard key={row.id}
       row={row} role={role} view={view} work={work} interviews={work.data.interviews.filter(item=>item.candidate_id===row.id)}
       offers={work.data.offers.filter(item=>item.candidate_id===row.id)}/>)}</RecordGrid>}
   </section>;

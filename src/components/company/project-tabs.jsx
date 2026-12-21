@@ -1,5 +1,6 @@
 import Link from "@/router";
 import { usePathname } from "@/router";
+import { ActionCount, usePendingActions } from "@/components/layout/action-indicators";
 import { cn } from "@/lib/utils";
 import { useAuth } from '@/lib/auth';
 import { canUseCompanyPath } from '@/lib/company-access';
@@ -16,6 +17,7 @@ const tabs = [
 export function ProjectTabs({ projectId, projectTitle, live = false }) {
     const pathname = usePathname();
     const { user } = useAuth();
+    const { related } = usePendingActions();
     return (<div className="mb-6 min-w-0">
       <p className="text-caption mb-1">Project</p>
       <h1 className="text-h2 text-foreground truncate mb-4">{projectTitle}</h1>
@@ -26,7 +28,7 @@ export function ProjectTabs({ projectId, projectTitle, live = false }) {
             return (<Link key={tab.label} href={href} className={cn("whitespace-nowrap px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors", isActive
                     ? "border-primary text-foreground"
                     : "border-transparent text-muted hover:text-foreground")}>
-              {tab.label}
+              {tab.label}<ActionCount count={related.get(href)} className="ml-1.5"/>
             </Link>);
         })}
       </nav>

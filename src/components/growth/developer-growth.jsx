@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { ActionMarker } from "@/components/layout/action-indicators";
 import Link, { useRouter, useSearchParams } from '@/router';
 import { ArrowLeft, ArrowRight, CheckCircle2, Clock, Flag, Code2, FileText, Trophy, Upload, Trash2, LockKeyhole } from 'lucide-react';
 import { PageHeader as CommonPageHeader, FormField } from '@/components/ui/common';
@@ -527,7 +528,7 @@ function AttemptEditor({attempt,refresh,saveRef,serverError}){
   const back=attempt.kind==='assessment'?'/developer/assessment':attempt.kind==='project'?'/developer/internal-projects':'/developer/challenges';
   const q=attempt.questions[index];const answered=Object.values(answers).filter(a=>a.answer.trim()).length;
   const challengeMeta=challenge?`${answered}/${attempt.questions.length} answered · Pass ${attempt.pass_score}%`:null;
-  return <div className="min-w-0"><PageHeader title={followup?'Adaptive follow-up':attempt.title} description={challenge?challengeMeta:followup?attempt.title:`Version ${attempt.version} · ${labels[attempt.status]}`} breadcrumb={<Link href={back} className="inline-flex items-center gap-2 text-primary"><ArrowLeft className="h-4 w-4"/> Back to {challenge?'challenges':attempt.kind==='project'?'internal projects':'assessments'}</Link>} action={remaining!==null&&canEdit&&!challenge?<ExamTimer remaining={remaining}/>:null}/>
+  return <div className="min-w-0"><PageHeader title={followup?'Adaptive follow-up':attempt.title} description={challenge?challengeMeta:followup?attempt.title:`Version ${attempt.version} · ${labels[attempt.status]}`} breadcrumb={<Link href={back} className="inline-flex items-center gap-2 text-primary"><ArrowLeft className="h-4 w-4"/> Back to {challenge?'challenges':attempt.kind==='project'?'internal projects':'assessments'}</Link>} action={<span className="flex items-center gap-2"><ActionMarker actionKey={"follow-up:"+attempt.id}/>{remaining!==null&&canEdit&&!challenge&&<ExamTimer remaining={remaining}/>}</span>}/>
     <AuthError message={error||serverError}/>{!challenge&&<Notice message={message}/>}
     {followup&&<Card className="mb-6">
       <p className="text-sm">{gradingLocked?'Your answers are locked. Automatic grading will retry when you reopen this attempt.':'Your original answers are locked. These questions use your earlier responses and can recover up to half the credit missed on the related questions. The exam timer still applies.'}</p>

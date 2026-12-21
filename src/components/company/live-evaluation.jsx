@@ -1,5 +1,5 @@
 import { useState } from "react";
-import Link from "@/router";
+import Link, { useRouter, useSearchParams } from "@/router";
 import { ExternalLink, Play, Users } from "lucide-react";
 import { LoadingProfile } from "@/components/account/profile-tools";
 import { ProjectTabs } from "@/components/company/project-tabs";
@@ -7,6 +7,9 @@ import { projectPerson } from "@/components/company/live-project";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { ActionMarker } from "@/components/layout/action-indicators";
+import { ProjectCodeReview } from "@/components/project-code-review";
 import { Textarea } from "@/components/ui/textarea";
 import { ProgressBar } from "@/components/ui/progress";
 import { StatusBadge } from "@/components/ui/status-badges";
@@ -43,7 +46,7 @@ function milestoneProgress(milestones, submissions, progress, matchId) {
 
 export function LiveProjectProgress({ id }) {
   const overview = useResource(`/company/projects/${id}`);
-  const delivery = useResource(`/company/projects/${id}/delivery`);
+  const delivery = useResource(`/company/projects/${id}/delivery`,{live:true});
   if (!overview.data) return <LoadingProfile error={overview.error}/>;
   const { project, milestones, matches, submissions } = overview.data;
   const progress = delivery.data?.progress;
@@ -96,7 +99,7 @@ export function LiveProjectProgress({ id }) {
 }
 
 export function LiveProjectSubmissions({ id }) {
-  const { data, error } = useResource(`/company/projects/${id}/delivery`);
+  const { data, error } = useResource(`/company/projects/${id}/delivery`,{live:true});
   if (!data) return <LoadingProfile error={error}/>;
   const developers = data.assignments.filter((person) => assignmentSubmissions(data, person.id).length > 0);
   const latestVersion = (submission) =>
@@ -146,7 +149,7 @@ export function LiveProjectSubmissions({ id }) {
                         <div key={phase.id} className="space-y-2 border-t border-border pt-3">
                           <p className="text-label">{phase.title}</p>
                           <p className="text-body-sm text-muted whitespace-pre-wrap break-words">{version.summary || row.summary}</p>
-                          <SubmissionLinks row={version} submission={row} projectId={id} files={data.files || []}/>
+                          <SubmissionLinks row={version} projectId={id} files={data.files || []}/>
                           {history.length > 1 && (
                             <SubmissionVersionHistory versions={history} files={data.files || []} projectId={id} />
                           )}
@@ -156,7 +159,7 @@ export function LiveProjectSubmissions({ id }) {
                   </div>
                   <div className="mt-4">
                     <Button variant="secondary" size="sm" asChild>
-                      <Link href={`/company/projects/${id}/evaluation`}>Open evaluation</Link>
+                      <Link href={`/company/projects/${id}/evaluation?assignment=${person.id}`}>Open evaluation</Link>
                     </Button>
                   </div>
                 </CardContent>
@@ -183,7 +186,7 @@ function SubmissionVersionHistory({ versions, files, projectId }) {
               <p className="text-label">Version {entry.version}</p>
               {entry.submitted_at && <p className="text-caption">{formatDate(entry.submitted_at)}</p>}
               <p className="mt-1 whitespace-pre-wrap break-words text-muted">{entry.summary || "—"}</p>
-              <SubmissionLinks row={entry} submission={entry} projectId={projectId} files={files} />
+              <SubmissionLinks row={entry} projectId={projectId} files={files} />
             </div>
           ))}
         </AccordionContent>
@@ -192,38 +195,28 @@ function SubmissionVersionHistory({ versions, files, projectId }) {
   );
 }
 
-function SubmissionLinks({ row, submission, projectId, files }) {
-  const versionId = row.id || submission.version_id;
-  const demoUrl = row.demo_url || submission.demo_url;
-  const repoUrl = row.repository_url || submission.repository_url;
-  const linked = files.filter((file) => file.submission_version_id === versionId);
-  return (
-    <div className="flex flex-wrap gap-2">
-      {demoUrl && /^https?:\/\//i.test(demoUrl) && (
-        <a href={demoUrl} target="_blank" rel="noopener noreferrer">
-          <Button variant="secondary" size="sm"><Play className="h-4 w-4"/> View demo</Button>
-        </a>
-      )}
-      {repoUrl && /^https?:\/\//i.test(repoUrl) && (
-        <a href={repoUrl} target="_blank" rel="noopener noreferrer">
-          <Button variant="secondary" size="sm"><ExternalLink className="h-4 w-4"/> Repository</Button>
-        </a>
-      )}
-      {linked.map((file) => {
-        const preview = file.mime_type?.startsWith("image/") || file.mime_type === "application/pdf";
-        const href = `/api/company/projects/${projectId}/evidence/${file.id}${preview ? "?view=inline" : ""}`;
-        return (
-          <a key={file.id} href={href} target="_blank" rel="noreferrer">
-            <Button variant="secondary" size="sm"><ExternalLink className="h-4 w-4"/> {file.original_name}</Button>
-          </a>
-        );
-      })}
-    </div>
-  );
+function SubmissionLinks({ row, projectId, files }) {
+  const versionId = row.version_id || row.id;
+  const linked = files.filter(file => file.submission_version_id === versionId);
+  return <div className="flex flex-wrap items-center gap-2">
+    {row.demo_url && /^https?:\/\//i.test(row.demo_url) && <Button asChild variant="secondary" size="sm">
+      <a href={row.demo_url} target="_blank" rel="noreferrer"><Play className="h-4 w-4"/> View demo</a>
+    </Button>}
+    {row.repository_url && /^https:\/\/github\.com\//i.test(row.repository_url) ? <Button asChild variant="secondary" size="sm">
+      <a href={row.repository_url} target="_blank" rel="noreferrer"><ExternalLink className="h-4 w-4"/> Open GitHub</a>
+    </Button> : row.has_repository && !row.repository_url && <span className="text-sm text-muted">GitHub link submitted · Available after purchase confirmation</span>}
+    {linked.map(file => {
+      const preview = file.mime_type?.startsWith("image/") || file.mime_type === "application/pdf";
+      const href = `/api/company/projects/${projectId}/evidence/${file.id}${preview ? "?view=inline" : ""}`;
+      return <Button asChild key={file.id} variant="secondary" size="sm">
+        <a href={href} target="_blank" rel="noreferrer"><ExternalLink className="h-4 w-4"/> {file.original_name}</a>
+      </Button>;
+    })}
+  </div>;
 }
 
 export function LiveProjectCompare({ id }) {
-  const { data, error } = useResource(`/company/projects/${id}/delivery`);
+  const { data, error } = useResource(`/company/projects/${id}/delivery`,{live:true});
   if (!data) return <LoadingProfile error={error}/>;
   const submitted = data.assignments.filter(person => assignmentSubmissions(data, person.id).length > 0);
   return <>
@@ -262,9 +255,10 @@ export function LiveProjectCompare({ id }) {
 }
 
 export function LiveProjectEvaluation({ id }) {
-  const delivery = useResource(`/company/projects/${id}/delivery`);
+  const delivery = useResource(`/company/projects/${id}/delivery`,{live:true});
   const rubric = useResource(`/company/projects/${id}/rubric`);
-  const [selectedId, setSelectedId] = useState("");
+  const selectedId = useSearchParams().get("assignment");
+  const router = useRouter();
   if (!delivery.data || !rubric.data) return <LoadingProfile error={delivery.error || rubric.error}/>;
   const data = delivery.data;
   const selected = data.assignments.find(person => person.id === selectedId) || data.assignments[0];
@@ -272,18 +266,19 @@ export function LiveProjectEvaluation({ id }) {
     <ProjectTabs live projectId={id} projectTitle={data.project.title}/>
     {!selected ? <Card><CardContent className="pt-6">No accepted developers to evaluate.</CardContent></Card> : <>
       <label className="mb-5 block max-w-xs text-sm font-semibold">Developer assignment
-        <select aria-label="Developer assignment" className="mt-2 h-11 w-full rounded-lg border border-border bg-white px-3" value={selected.id} onChange={event => setSelectedId(event.target.value)}>
+        <select aria-label="Developer assignment" className="mt-2 h-11 w-full rounded-lg border border-border bg-white px-3" value={selected.id} onChange={event => router.replace(`/company/projects/${id}/evaluation?assignment=${event.target.value}`)}>
           {data.assignments.map(person => <option key={person.id} value={person.id}>{projectPerson(person)}</option>)}
         </select>
       </label>
       <AssignmentEvaluation key={selected.id} projectId={id} person={selected} milestones={data.milestones}
         submissions={assignmentSubmissions(data, selected.id)} files={data.files || []} rubric={rubric.data.rubric}
-        evaluation={data.evaluations.find(row => row.match_id === selected.id)} reload={delivery.reload}/>
+        evaluation={data.evaluations.find(row => row.match_id === selected.id)} reload={delivery.reload}
+        codeReviewEnabled={data.codeReviewsEnabled} meeting={data.codeReviews?.find(row => row.match_id === selected.id)}/>
     </>}
   </>;
 }
 
-function AssignmentEvaluation({ projectId, person, milestones, submissions, files, rubric, evaluation, reload }) {
+function AssignmentEvaluation({ projectId, person, milestones, submissions, files, rubric, evaluation, reload, codeReviewEnabled, meeting }) {
   const [scores, setScores] = useState({});
   const [feedback, setFeedback] = useState("");
   const [outcome, setOutcome] = useState("");
@@ -291,6 +286,9 @@ function AssignmentEvaluation({ projectId, person, milestones, submissions, file
   const [busy, setBusy] = useState(false);
   const complete = milestones.length > 0 && milestones.every(phase => submissions.some(row => row.milestone_id === phase.id && row.status !== "revision"));
   const endpoint = `/company/projects/${projectId}/assignments/${person.id}`;
+  const submissionIds = submissions.map(row => row.version_id || row.id);
+  const reviewComplete = meeting?.status === "completed" && meeting.submission_ids.length === submissionIds.length
+    && submissionIds.every(submissionId => meeting.submission_ids.includes(submissionId));
   const resultScores = evaluation?.scores || scores;
   const allScores = rubric.criteria.every(item => scores[item.key]);
 
@@ -300,8 +298,10 @@ function AssignmentEvaluation({ projectId, person, milestones, submissions, file
     try {
       await api(endpoint + action, { method:"POST", body });
       await reload();
+      return true;
     } catch (err) {
       setError(err.message);
+      return false;
     } finally {
       setBusy(false);
     }
@@ -311,7 +311,7 @@ function AssignmentEvaluation({ projectId, person, milestones, submissions, file
     event.preventDefault();
     return send("/evaluation", {
       rubricVersion:rubric.version, scores, feedback, outcome,
-      submissionIds:submissions.map(row => row.version_id || row.id),
+      submissionIds,
     });
   }
 
@@ -321,15 +321,12 @@ function AssignmentEvaluation({ projectId, person, milestones, submissions, file
       <h2 className="text-h3">Submissions from {projectPerson(person)}</h2>
       {milestones.map(phase => {
         const row = submissions.find(entry => entry.milestone_id === phase.id);
-        return <div key={phase.id} className="space-y-2 border-b border-border pb-3">
-          <h3 className="font-semibold break-words">{phase.title}</h3>
+        return <div key={phase.id} id={"milestone-"+phase.id} className="space-y-2 border-b border-border pb-3 scroll-mt-20">
+          <h3 className="flex items-center gap-2 font-semibold break-words">{phase.title}<ActionMarker actionKey={"milestone:"+person.id+":"+phase.id}/></h3>
           {row ? <>
             <p className="text-caption capitalize">{row.status}{row.version ? ` · Version ${row.version}` : ""}</p>
             <p className="whitespace-pre-wrap break-words text-sm">{row.summary}</p>
-            {row.demo_url && /^https?:\/\//i.test(row.demo_url) && <a className="text-sm text-primary underline" href={row.demo_url} target="_blank" rel="noreferrer">Open demo</a>}
-            {files.filter(file => file.submission_version_id === row.version_id).map(file =>
-              <a key={file.id} className="block break-all text-sm text-primary underline" href={`/api/company/projects/${projectId}/evidence/${file.id}`}>{file.original_name}</a>
-            )}
+            <SubmissionLinks row={row} projectId={projectId} files={files}/>
             {row.feedback && <p className="text-sm text-muted">Milestone feedback · {row.feedback}</p>}
             {!evaluation && row.status === "submitted" &&
               <MilestoneReview key={row.version_id || row.id} disabled={busy} onReview={(note, accept) => send("/feedback", {
@@ -339,12 +336,15 @@ function AssignmentEvaluation({ projectId, person, milestones, submissions, file
         </div>;
       })}
     </CardContent></Card>
-    <Card><CardContent className="space-y-4 pt-6">
-      <h2 className="text-h3">Final evaluation</h2>
+    {codeReviewEnabled && (!evaluation || meeting) && <CompanyCodeReview assignmentId={person.id} meeting={meeting} complete={complete} disabled={busy || !!evaluation}
+      onAction={body => send("/code-review", body)}/>}
+    <Card id="final-evaluation" className="scroll-mt-20"><CardContent className="space-y-4 pt-6">
+      <h2 className="flex items-center gap-2 text-h3">Final evaluation<ActionMarker actionKey={"evaluation:"+person.id}/></h2>
       {evaluation && <p className="font-semibold">{outcomeLabel(evaluation.outcome)} · {evaluation.score}%</p>}
       {!evaluation && !complete && <p className="text-sm text-muted">Every milestone needs a current submission before you can publish an evaluation.</p>}
+      {!evaluation && complete && codeReviewEnabled && !reviewComplete && <p className="text-sm text-muted">Complete the code-review meeting before publishing.</p>}
       <form onSubmit={publish}>
-        <fieldset disabled={busy || !complete || !!evaluation} className="space-y-4">
+        <fieldset disabled={busy || !complete || (codeReviewEnabled && !reviewComplete) || !!evaluation} className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
             {rubric.criteria.map(criterion => <label key={criterion.key} className="text-sm">
               {criterion.label} ({criterion.weight}%)
@@ -369,6 +369,34 @@ function AssignmentEvaluation({ projectId, person, milestones, submissions, file
       </form>
     </CardContent></Card>
   </div>;
+}
+
+function CompanyCodeReview({ assignmentId, meeting, complete, disabled, onAction }) {
+  const [editing, setEditing] = useState(false);
+  const revision = meeting?.revision ?? 0;
+  const schedule = !meeting || ["reschedule-requested", "superseded"].includes(meeting.status) || editing;
+
+  async function request(event) {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    const beginsAt = new Date(fields.get("beginsAt")).toISOString();
+    if (await onAction({ action:"request", revision, beginsAt, meetingUrl:fields.get("meetingUrl") })) setEditing(false);
+  }
+
+  return <ProjectCodeReview meeting={meeting} actionKey={"code-review:"+assignmentId}>
+    {!complete && <p className="text-sm text-muted">The meeting can be requested after all milestones have current submissions.</p>}
+    {complete && schedule && <form onSubmit={request} className="space-y-3">
+      <fieldset disabled={disabled} className="grid gap-3 sm:grid-cols-2">
+        <label className="text-sm">Meeting date and time (local)<Input name="beginsAt" type="datetime-local" required/></label>
+        <label className="text-sm">Meeting link<Input name="meetingUrl" type="url" placeholder="https://" maxLength={2048} required/></label>
+      </fieldset>
+      <Button disabled={disabled} type="submit">Request code-review meeting</Button>
+    </form>}
+    {complete && !schedule && ["requested", "confirmed"].includes(meeting?.status) && <div className="flex flex-wrap gap-2">
+      <Button variant="secondary" disabled={disabled} onClick={() => setEditing(true)}>Propose a new time</Button>
+      {meeting.status === "confirmed" && <Button disabled={disabled} onClick={() => onAction({ action:"complete", revision })}>Mark review complete</Button>}
+    </div>}
+  </ProjectCodeReview>;
 }
 
 function MilestoneReview({ onReview, disabled }) {

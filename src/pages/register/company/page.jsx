@@ -24,7 +24,7 @@ export default function RegisterCompanyPage() {
         setError("");
         try {
             await auth.register({ ...data, role: "company" });
-            router.replace("/company/verification?status=pending");
+            router.replace("/company/github-setup");
         } catch (error) { setError(error.message); }
         finally { setLoading(false); }
     }

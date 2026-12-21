@@ -54,9 +54,11 @@ the Express/PostgreSQL backend. Company staff sign in with owner-provisioned
 credentials. Exam scoring is automatic; suspected cheating requires administrator
 review. If automatic grading is unavailable, saved answers are preserved and the
 interface supports retrying the submission or loading the saved attempt again.
-Adaptive assessment follow-ups remain unfinished. Company project persistence is
-included in the backend integration; other later screens may still use prototype
-behavior. There is no payment gateway.
+Adaptive assessment follow-ups also use automatic scoring. Company workflows
+include matching, milestone submission, code-review meetings, evaluation, hiring,
+and manual invoicing and payouts. The backend's full migration command enables
+the current schema. GitHub publishing and company review invites need the
+configured GitHub App and a connected company organization.
 
 ## Entry routes
 

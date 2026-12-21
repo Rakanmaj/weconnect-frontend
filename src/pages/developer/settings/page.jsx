@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/developer/card";
 import { useAuth } from "@/lib/auth";
+import { GitHubSettings } from "@/components/account/github-setup";
 import { NotificationSettings } from "@/components/workflows/operations";
 const TABS = ["account", "security", "notifications", "privacy", "availability"];
 export default function SettingsPage() {
@@ -20,7 +21,8 @@ export default function SettingsPage() {
           {TABS.map((t) => (<TabsTrigger key={t} value={t} className="capitalize">{t}</TabsTrigger>))}
         </TabsList>
 
-        <TabsContent value="account">
+        <TabsContent value="account" className="space-y-5">
+          <GitHubSettings/>
           <Card>
             <FormField label="Display Name">
               <Input placeholder="Your name" defaultValue={user?.name || ""}/>

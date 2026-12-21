@@ -275,11 +275,14 @@ export function LiveProjectDecision({ id }) {
       </CardContent></Card>
       {isPaidProjectType(project.project_type) && canUseCompanyPath(user,"/company/payments") &&
         <Card><CardContent className="space-y-3 pt-6">
-          <h2 className="text-h3">Purchase a completed submission</h2>
+          <h2 className="text-h3">Purchase or hire</h2>
           {!completed.length && <p className="text-sm text-muted">Publish a completed evaluation to make the assignment available for invoicing.</p>}
           <ul className="list-inside list-disc text-sm">{completed.map(item => {
             const candidate = matches.find(match => match.id === item.match_id);
-            return <li key={item.match_id}>{candidate ? projectPerson(candidate) : "Developer"} · {item.score}%</li>;
+            return <li key={item.match_id} className="mb-2">
+              {candidate ? projectPerson(candidate) : "Developer"} · {item.score}%{" "}
+              <Link className="text-primary underline" href={`/company/payments?assignment=${item.match_id}`}>Choose invoice or hire</Link>
+            </li>;
           })}</ul>
           <Button asChild variant="secondary"><Link href="/company/payments">Open manual finance</Link></Button>
         </CardContent></Card>}

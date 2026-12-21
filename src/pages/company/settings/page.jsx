@@ -4,6 +4,7 @@ import { DataCard } from "@/components/ui/data-card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { FilterSelect } from "@/components/ui/filter-select";
+import { GitHubSettings } from "@/components/account/github-setup";
 import { NotificationSettings } from "@/components/workflows/operations";
 
 export default function CompanySettingsPage() {
@@ -12,6 +13,7 @@ export default function CompanySettingsPage() {
       <PageHeader title="Settings" description="Account preferences and notification controls." />
 
       <div className="grid max-w-2xl gap-6">
+        <GitHubSettings company/>
         <DataCard>
           <SectionHeader
             title="Notifications"
