@@ -1,5 +1,6 @@
 import { useState } from "react";
 import Link from "@/router";
+import { ActionMarker } from "@/components/layout/action-indicators";
 import { PageHeader } from "@/components/ui/common";
 import { Button,DataCard,Feedback,Field,RecordGrid,date,display,formValues,useWorkflow } from "./shared";
 
@@ -33,8 +34,8 @@ export function InboxPage() {
     <Feedback work={work}/>
     {work.data&&<>
       <DataCard><EmailPreference work={work}/></DataCard>
-      <RecordGrid empty="No notifications yet.">{work.data.items.map(item=><DataCard key={item.id} className="space-y-2">
-        <p>{item.message}</p><p className="text-sm text-muted">{date(item.created_at)}</p>
+      <RecordGrid empty="No notifications yet.">{work.data.items.map(item=><DataCard key={item.id} id={"notification-"+item.id} className="space-y-2 scroll-mt-20">
+        <p className="flex items-baseline gap-2">{item.message}<ActionMarker actionKey={"notification:"+item.id}/></p><p className="text-sm text-muted">{date(item.created_at)}</p>
         <div className="flex flex-wrap items-center gap-3 text-sm">
           {item.href&&<Link className="text-primary underline" href={item.href}>Open</Link>}
           {item.read_at?<span className="text-muted">Read</span>:<Button type="button" size="sm" variant="secondary" disabled={work.busy}
@@ -59,8 +60,8 @@ export function DisputesPage({role}) {
       <Field label="Evidence or delivery references" name="evidence" multiline minLength={10} maxLength={6000} required/>
       <Button type="submit" disabled={work.busy||!work.data.assignments.length}>Open dispute</Button>
     </form></DataCard>}
-    {work.data&&<RecordGrid empty="No disputes yet.">{work.data.items.map(item=><DataCard key={item.id} className="space-y-3">
-      <h2 className="text-h3">{item.title}</h2>
+    {work.data&&<RecordGrid empty="No disputes yet.">{work.data.items.map(item=><DataCard key={item.id} id={"dispute-"+item.id} className="space-y-3 scroll-mt-20">
+      <h2 className="flex items-center gap-2 text-h3">{item.title}<ActionMarker actionKey={"dispute:"+item.id}/></h2>
       <p className="text-sm capitalize">{item.company_name} · {display(item.status)}</p>
       <p className="font-medium break-words">{item.reason}</p>
       <p className="whitespace-pre-wrap break-words text-sm">{item.evidence}</p>

@@ -1,3 +1,4 @@
+import { ActionMarker } from "@/components/layout/action-indicators";
 import { useState } from "react";
 import Link from "@/router";
 import { Clock, CheckCircle2, AlertCircle, XCircle, FileText } from "lucide-react";
@@ -10,7 +11,7 @@ import { api, useResource, verificationLabel } from "@/lib/api";
 import { EmailNotice, FileUpload, LoadingProfile } from "./profile-tools";
 
 export function AccountVerification({ role }) {
-  const { data, error, setError, reload } = useResource("/profile");
+  const { data, error, setError, reload } = useResource("/profile",{live:true});
   const { refreshUser } = useAuth();
   const [busy, setBusy] = useState(false);
   if (!data) return <LoadingProfile error={error} />;
@@ -32,7 +33,7 @@ export function AccountVerification({ role }) {
   }
   const statusCopy = {
     draft: "Complete your profile and upload the required documents, then submit for review.",
-    pending: "Your submission is in the admin review queue. Refresh to check for a decision.",
+    pending: "Your submission is in the admin review queue.",
     verified: "Your account has been approved. Performance verification is earned separately on the platform.",
     "more-info": "Please address the reviewer feedback and submit your updated information.",
     rejected: "Review the feedback, correct your information, and submit again.",
@@ -55,7 +56,7 @@ export function AccountVerification({ role }) {
         >
           <Icon className="h-8 w-8" />
         </div>
-        <StatusBadge status={verificationLabel(status)} className="mb-4" />
+        <div className="mb-4 flex items-center justify-center gap-2"><StatusBadge status={verificationLabel(status)} /><ActionMarker actionKey="verification-info"/></div>
         <p className="mx-auto max-w-lg text-body-sm text-slate-600">{statusCopy}</p>
         {data.verification.feedback && (
           <div className="mt-5 rounded-lg border border-slate-200 bg-slate-50 p-4 text-left">

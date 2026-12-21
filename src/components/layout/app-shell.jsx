@@ -7,6 +7,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Logo, LogoMark } from "@/components/brand/logo";
 import { useState } from "react";
 import { canUseCompanyPath } from '@/lib/company-access';
+import { ActionCount, ActionProvider, PageActions, usePendingActions } from "@/components/layout/action-indicators";
 import { ShellSearch, ShellSearchTrigger } from '@/components/layout/shell-search';
 import {
   DropdownMenu,
@@ -56,7 +57,14 @@ const iconMap = {
     UserSearch,
     WalletCards,
 };
-export function AppShell({ children, navItems, user, portal }) {
+export function AppShell(props) {
+    const {user}=props;
+    return <ActionProvider key={user.id+":"+(user.companyAccess?.companyId || "")}><WorkspaceShell {...props}/></ActionProvider>;
+}
+
+function WorkspaceShell({ children, navItems, user, portal }) {
+    const {sections,total}=usePendingActions();
+    const count = href => sections.get(href)?.length || 0;
     const auth = useAuth();
     const router = useRouter();
     const [signOutError, setSignOutError] = useState("");
@@ -101,17 +109,18 @@ export function AppShell({ children, navItems, user, portal }) {
           {navItems.map((item) => {
             const Icon = iconMap[item.icon] || LayoutDashboard;
             const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
-            return (<Link key={item.href} href={item.href} onClick={() => setSidebarOpen(false)} className={cn("group flex items-center gap-3 rounded-lg px-2 py-2 text-sm font-medium transition-colors min-w-0 min-h-[44px]", portal === "admin"
+            return (<Link key={item.href} href={item.href} onClick={() => setSidebarOpen(false)} className={cn("group relative flex items-center gap-3 rounded-lg px-2 py-2 text-sm font-medium transition-colors min-w-0 min-h-[44px]", portal === "admin"
                     ? cn("admin-nav-link", isActive && "admin-nav-active")
                     : isActive
                         ? "bg-muted/60 text-foreground border-l-2 border-primary -ml-px pl-[calc(0.5rem-1px)]"
-                        : "text-muted hover:bg-muted/40 hover:text-foreground border-l-2 border-transparent", collapsed && "justify-center px-2")} title={collapsed ? item.label : undefined}>
+                        : "text-muted hover:bg-muted/40 hover:text-foreground border-l-2 border-transparent", collapsed && "justify-center px-2")} title={collapsed ? item.label : undefined} aria-label={count(item.href) ? item.label+", "+count(item.href)+" actions needed" : item.label}>
                 <span className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-all", portal === "admin"
                     ? isActive ? "bg-white/15 text-white" : "bg-white/[0.06] text-slate-300 group-hover:bg-white/10"
                     : isActive ? "bg-primary text-white shadow-sm shadow-primary/20" : "bg-surface text-muted")}>
                   <Icon className="h-[17px] w-[17px]" strokeWidth={2.1}/>
                 </span>
                 {!collapsed && <span className="truncate">{item.label}</span>}
+                <ActionCount count={count(item.href)} className={collapsed ? "absolute -right-1 -top-1" : "ml-auto"}/>
               </Link>);
         })}
         </nav>
@@ -135,11 +144,13 @@ export function AppShell({ children, navItems, user, portal }) {
       <div className={cn("flex-1 flex flex-col min-w-0 transition-all duration-200", collapsed ? "lg:ml-[68px]" : "lg:ml-64")}>
         {/* Top bar */}
         <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-slate-200 bg-white/95 backdrop-blur-md px-4 lg:px-8">
-          <button className="lg:hidden p-2.5 min-h-11 min-w-11 rounded-lg hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" onClick={() => setSidebarOpen(true)} aria-label="Open navigation">
+          <button className="relative lg:hidden p-2.5 min-h-11 min-w-11 rounded-lg hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" onClick={() => setSidebarOpen(true)} aria-label={total ? "Open navigation, "+total+" actions needed" : "Open navigation"}>
             <Menu className="h-5 w-5"/>
+            <ActionCount count={total} className="absolute right-0 top-0"/>
           </button>
-          <button className="hidden lg:flex p-2 rounded-[6px] hover:bg-surface text-muted" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? "Expand navigation" : "Collapse navigation"}>
+          <button className="relative hidden lg:flex p-2 rounded-[6px] hover:bg-surface text-muted" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? "Expand navigation" : "Collapse navigation"}>
             <ChevronLeft className={cn("h-4 w-4 transition-transform", collapsed && "rotate-180")}/>
+            {collapsed&&<ActionCount count={total} className="absolute -right-2 -top-1"/>}
           </button>
 
           <div className="flex-1 max-w-md hidden sm:flex justify-center lg:justify-start">
@@ -152,6 +163,7 @@ export function AppShell({ children, navItems, user, portal }) {
             </button>
             <Link href={`/${portal}/notifications`} className="relative flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-border/50 text-muted transition-all hover:bg-muted/40 hover:text-foreground" aria-label="Notifications">
               <BellRing className="h-[18px] w-[18px]"/>
+              <ActionCount count={count("/"+portal+"/notifications")} className="absolute -right-1 -top-1"/>
             </Link>
             <DropdownMenu>
               <DropdownMenuTrigger className="flex min-h-11 items-center gap-2 rounded-lg border border-border/50 px-2 hover:bg-muted/40 outline-none focus-visible:ring-2 focus-visible:ring-primary">
@@ -179,6 +191,7 @@ export function AppShell({ children, navItems, user, portal }) {
         {/* Content */}
         <main className={cn("flex-1 p-4 lg:p-8 max-w-[1400px] w-full mx-auto pb-24 lg:pb-8", portalColors[portal])}>
           {signOutError && <div className="mb-4"><AuthError message={signOutError} /></div>}
+          <PageActions/>
           {children}
         </main>
       </div>
@@ -188,11 +201,12 @@ export function AppShell({ children, navItems, user, portal }) {
           {navItems.slice(0, 5).map((item) => {
                 const Icon = iconMap[item.icon] || LayoutDashboard;
                 const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
-                return (<Link key={item.href} href={item.href} className={cn("flex flex-col items-center gap-0.5 px-2 py-1 min-w-0", isActive ? "text-primary" : "text-muted")}>
+                return (<Link key={item.href} href={item.href} className={cn("relative flex flex-col items-center gap-0.5 px-2 py-1 min-w-0", isActive ? "text-primary" : "text-muted")}>
                 <span className={cn("flex h-8 w-8 items-center justify-center rounded-lg", isActive ? "bg-primary text-white" : "bg-surface")}>
                   <Icon className="h-[17px] w-[17px] shrink-0" strokeWidth={2.1}/>
                 </span>
                 <span className="text-[10px] truncate max-w-[56px]">{item.label.split(" ")[0]}</span>
+                <ActionCount count={count(item.href)} className="absolute right-0 top-0"/>
               </Link>);
             })}
         </nav>)}

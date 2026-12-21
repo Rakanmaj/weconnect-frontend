@@ -29,7 +29,7 @@ export default function RegisterDeveloperPage() {
         setError("");
         try {
             await auth.register({ ...data, role: "developer" });
-            router.replace("/developer/onboarding?step=1");
+            router.replace("/developer/github-setup");
         } catch (error) { setError(error.message); }
         finally { setLoading(false); }
     }

@@ -150,6 +150,7 @@ export function useCompanyMatchPool() {
         const status = subs.some(s => s.status === "submitted") ? "Pending" : subs.length ? "In Progress" : "Pending";
         rows.push({
           id: `${row.project.id}-${match.id}`,
+          matchId: match.id,
           developer: { id: match.developer_id, name: projectPerson(match) },
           project: row.project.title,
           projectId: row.project.id,

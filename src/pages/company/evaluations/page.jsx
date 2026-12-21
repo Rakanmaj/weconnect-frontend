@@ -1,4 +1,5 @@
 import Link from "@/router";
+import { ActionCount, usePendingActions } from "@/components/layout/action-indicators";
 import { ClipboardCheck } from "lucide-react";
 import { AuthError } from "@/lib/auth";
 import { PageHeader } from "@/components/ui/common";
@@ -10,6 +11,13 @@ import { Button } from "@/components/ui/button";
 import { LoadingProfile } from "@/components/account/profile-tools";
 import { useCompanyMatchPool } from "@/lib/company-match-pool";
 import { Clock, CheckCircle2, ListChecks } from "lucide-react";
+
+function EvaluationLink({ row }) {
+  const { assignments } = usePendingActions();
+  return <Link href={`/company/projects/${row.projectId}/evaluation?assignment=${row.matchId}`} className="inline-flex items-center gap-2 font-medium text-primary hover:underline">
+    {row.project}<ActionCount count={assignments.get(row.matchId)}/>
+  </Link>;
+}
 
 const columns = [
   {
@@ -25,11 +33,7 @@ const columns = [
   {
     key: "project",
     header: "Project",
-    cell: row => (
-      <Link href={`/company/projects/${row.projectId}/evaluation`} className="font-medium text-primary hover:underline">
-        {row.project}
-      </Link>
-    ),
+    cell: row => <EvaluationLink row={row}/>,
   },
   {
     key: "status",

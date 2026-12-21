@@ -21,7 +21,7 @@ export function Field({label,options,multiline,name,...props}) {
 }
 
 export function useWorkflow(path) {
-  const resource=useResource(path);
+  const resource=useResource(path,{live:/^\/inbox$|\/(hiring|finance|disputes)$/.test(path)});
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const [message,setMessage]=useState("");
